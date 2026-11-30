@@ -1,0 +1,33 @@
+# Maven build artifacts
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+
+# Runtime local database, uploads, and exported PNGs
+data/
+uploads/
+exports/
+*.db
+*.db-journal
+*.sqlite
+
+# Eclipse IDE files (import via Existing Maven Projects)
+.project
+.classpath
+.settings/
+.metadata/
+
+# IntelliJ IDEA & VS Code
+.idea/
+*.iml
+.vscode/
+
+# Misc local / OS files
+New repository/
+*.log
+.DS_Store
+Thumbs.db
