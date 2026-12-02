@@ -1,7 +1,8 @@
 package model;
 
 /**
- * Encapsulates detected body landmarks and derived anthropometric dimensions from AI pose estimation.
+ * Encapsulates detected body landmarks, 3D orientation estimates (roll, yaw, pitch),
+ * and derived anthropometric dimensions from AI pose estimation.
  */
 public class PoseLandmarks {
 
@@ -41,6 +42,21 @@ public class PoseLandmarks {
             return Math.hypot(dx, dy);
         }
 
+        public static LandmarkPoint lerp(LandmarkPoint prev, LandmarkPoint curr, double alpha) {
+            if (prev == null) {
+                return curr;
+            }
+            if (curr == null) {
+                return prev;
+            }
+            double a = Math.max(0.0, Math.min(1.0, alpha));
+            return new LandmarkPoint(
+                    prev.x * (1.0 - a) + curr.x * a,
+                    prev.y * (1.0 - a) + curr.y * a,
+                    prev.confidence * (1.0 - a) + curr.confidence * a
+            );
+        }
+
         @Override
         public String toString() {
             return String.format("(%.1f, %.1f | %.0f%%)", x, y, confidence * 100.0);
@@ -53,12 +69,21 @@ public class PoseLandmarks {
     private final LandmarkPoint leftHip;
     private final LandmarkPoint rightHip;
     private final LandmarkPoint neckPosition;
+    private final LandmarkPoint leftElbow;
+    private final LandmarkPoint rightElbow;
+    private final LandmarkPoint leftWrist;
+    private final LandmarkPoint rightWrist;
+    private final LandmarkPoint leftEar;
+    private final LandmarkPoint rightEar;
+
     private final int imageWidth;
     private final int imageHeight;
     private final double shoulderWidthPx;
     private final double torsoHeightPx;
     private final double hipWidthPx;
     private final double shoulderAngleDeg;
+    private final double bodyYawDeg;
+    private final double bodyPitchDeg;
     private final double overallConfidence;
     private final boolean hipsEstimated;
     private final String detectionMethod;
@@ -76,12 +101,40 @@ public class PoseLandmarks {
             int imageHeight,
             boolean hipsEstimated,
             String detectionMethod) {
+        this(nose, leftShoulder, rightShoulder, leftHip, rightHip, neckPosition,
+                null, null, null, null, null, null,
+                imageWidth, imageHeight, hipsEstimated, detectionMethod);
+    }
+
+    public PoseLandmarks(
+            LandmarkPoint nose,
+            LandmarkPoint leftShoulder,
+            LandmarkPoint rightShoulder,
+            LandmarkPoint leftHip,
+            LandmarkPoint rightHip,
+            LandmarkPoint neckPosition,
+            LandmarkPoint leftElbow,
+            LandmarkPoint rightElbow,
+            LandmarkPoint leftWrist,
+            LandmarkPoint rightWrist,
+            LandmarkPoint leftEar,
+            LandmarkPoint rightEar,
+            int imageWidth,
+            int imageHeight,
+            boolean hipsEstimated,
+            String detectionMethod) {
         this.nose = nose;
         this.leftShoulder = leftShoulder;
         this.rightShoulder = rightShoulder;
         this.leftHip = leftHip;
         this.rightHip = rightHip;
         this.neckPosition = neckPosition;
+        this.leftElbow = leftElbow;
+        this.rightElbow = rightElbow;
+        this.leftWrist = leftWrist;
+        this.rightWrist = rightWrist;
+        this.leftEar = leftEar;
+        this.rightEar = rightEar;
         this.imageWidth = imageWidth;
         this.imageHeight = imageHeight;
         this.hipsEstimated = hipsEstimated;
@@ -99,6 +152,27 @@ public class PoseLandmarks {
         LandmarkPoint imgRight = rightShoulder.getX() <= leftShoulder.getX() ? leftShoulder : rightShoulder;
         double rawAngle = Math.toDegrees(Math.atan2(imgRight.getY() - imgLeft.getY(), imgRight.getX() - imgLeft.getX()));
         this.shoulderAngleDeg = Math.max(-35.0, Math.min(35.0, rawAngle));
+
+        // Estimate 3D body yaw (left/right rotation) from nose/ear asymmetry relative to shoulder midpoint.
+        double halfSh = Math.max(12.0, this.shoulderWidthPx * 0.5);
+        double noseOffsetNorm = (nose != null && nose.getConfidence() >= 0.20)
+                ? (nose.getX() - shoulderMid.getX()) / halfSh
+                : 0.0;
+        double earBias = 0.0;
+        if (leftEar != null && rightEar != null) {
+            if (leftEar.getConfidence() >= 0.25 && rightEar.getConfidence() < 0.20) {
+                earBias = -0.25;
+            } else if (rightEar.getConfidence() >= 0.25 && leftEar.getConfidence() < 0.20) {
+                earBias = 0.25;
+            }
+        }
+        double combinedYaw = Math.max(-1.0, Math.min(1.0, noseOffsetNorm * 1.15 + earBias));
+        this.bodyYawDeg = combinedYaw * 38.0;
+
+        // Estimate subtle forward/backward lean pitch from shoulder-to-neck vertical compression.
+        double neckRatio = Math.abs(shoulderMid.getY() - neckPosition.getY()) / Math.max(20.0, this.shoulderWidthPx);
+        double rawPitch = (0.18 - neckRatio) * 75.0;
+        this.bodyPitchDeg = Math.max(-18.0, Math.min(18.0, rawPitch));
 
         this.overallConfidence = (leftShoulder.getConfidence() + rightShoulder.getConfidence()
                 + leftHip.getConfidence() + rightHip.getConfidence() + neckPosition.getConfidence()) / 5.0;
@@ -124,6 +198,33 @@ public class PoseLandmarks {
         }
     }
 
+    /**
+     * Temporally smooths pose landmarks across consecutive webcam frames to eliminate 3D mesh jitter.
+     */
+    public static PoseLandmarks smooth(PoseLandmarks prev, PoseLandmarks curr, double alpha) {
+        if (prev == null || curr == null || prev.imageWidth != curr.imageWidth || prev.imageHeight != curr.imageHeight) {
+            return curr;
+        }
+        return new PoseLandmarks(
+                LandmarkPoint.lerp(prev.nose, curr.nose, alpha),
+                LandmarkPoint.lerp(prev.leftShoulder, curr.leftShoulder, alpha),
+                LandmarkPoint.lerp(prev.rightShoulder, curr.rightShoulder, alpha),
+                LandmarkPoint.lerp(prev.leftHip, curr.leftHip, alpha),
+                LandmarkPoint.lerp(prev.rightHip, curr.rightHip, alpha),
+                LandmarkPoint.lerp(prev.neckPosition, curr.neckPosition, alpha),
+                LandmarkPoint.lerp(prev.leftElbow, curr.leftElbow, alpha),
+                LandmarkPoint.lerp(prev.rightElbow, curr.rightElbow, alpha),
+                LandmarkPoint.lerp(prev.leftWrist, curr.leftWrist, alpha),
+                LandmarkPoint.lerp(prev.rightWrist, curr.rightWrist, alpha),
+                LandmarkPoint.lerp(prev.leftEar, curr.leftEar, alpha),
+                LandmarkPoint.lerp(prev.rightEar, curr.rightEar, alpha),
+                curr.imageWidth,
+                curr.imageHeight,
+                curr.hipsEstimated,
+                curr.detectionMethod
+        );
+    }
+
     public LandmarkPoint getNose() {
         return nose;
     }
@@ -146,6 +247,30 @@ public class PoseLandmarks {
 
     public LandmarkPoint getNeckPosition() {
         return neckPosition;
+    }
+
+    public LandmarkPoint getLeftElbow() {
+        return leftElbow;
+    }
+
+    public LandmarkPoint getRightElbow() {
+        return rightElbow;
+    }
+
+    public LandmarkPoint getLeftWrist() {
+        return leftWrist;
+    }
+
+    public LandmarkPoint getRightWrist() {
+        return rightWrist;
+    }
+
+    public LandmarkPoint getLeftEar() {
+        return leftEar;
+    }
+
+    public LandmarkPoint getRightEar() {
+        return rightEar;
     }
 
     public LandmarkPoint getShoulderMidpoint() {
@@ -188,6 +313,14 @@ public class PoseLandmarks {
         return shoulderAngleDeg;
     }
 
+    public double getBodyYawDeg() {
+        return bodyYawDeg;
+    }
+
+    public double getBodyPitchDeg() {
+        return bodyPitchDeg;
+    }
+
     public double getOverallConfidence() {
         return overallConfidence;
     }
@@ -210,8 +343,8 @@ public class PoseLandmarks {
 
     public String formatDimensionsSummary() {
         return String.format(
-                "Shoulder Width: %.0f px | Torso Height: %.0f px | Hip Width: %.0f px | Tilt: %.1f° | Build: %s (Size %s)",
-                shoulderWidthPx, torsoHeightPx, hipWidthPx, shoulderAngleDeg, estimatedBodyBuild, recommendedSize
+                "Shoulder: %.0f px | Torso: %.0f px | Tilt: %.1f° | 3D Yaw: %.1f° | %s (Size %s)",
+                shoulderWidthPx, torsoHeightPx, shoulderAngleDeg, bodyYawDeg, estimatedBodyBuild, recommendedSize
         );
     }
 }

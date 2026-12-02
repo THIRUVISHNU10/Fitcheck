@@ -1,5 +1,6 @@
 package controller;
 
+import ar.Garment3DView;
 import ar.OverlayRenderer.FitAdjustments;
 import app.AppContext;
 import javafx.geometry.Insets;
@@ -54,12 +55,15 @@ public class TryOnStudioController {
     private Label statusLabel;
 
     private CheckBox showLandmarksCheck;
+    private CheckBox mode3DCheck;
+    private Slider depthSlider;
     private Slider scaleSlider;
     private Slider offsetXSlider;
     private Slider offsetYSlider;
     private Slider tiltSlider;
     private Slider opacitySlider;
     private Slider zoomSlider;
+    private Garment3DView garment3DView;
 
     private FlowPane garmentCardsPane;
     private String activeCategoryFilter = "ALL";
@@ -115,6 +119,24 @@ public class TryOnStudioController {
         showLandmarksCheck.getStyleClass().add("modern-check");
         showLandmarksCheck.selectedProperty().addListener((o, ov, nv) -> renderCurrentTryOn());
 
+        mode3DCheck = new CheckBox("3D Cloth Mesh");
+        mode3DCheck.setSelected(true);
+        mode3DCheck.getStyleClass().add("modern-check");
+        mode3DCheck.selectedProperty().addListener((o, ov, nv) -> renderCurrentTryOn());
+
+        ToggleButton model3DBtn = new ToggleButton("3D Model");
+        model3DBtn.getStyleClass().add("btn-toggle");
+        model3DBtn.selectedProperty().addListener((o, ov, nv) -> {
+            if (garment3DView != null) {
+                garment3DView.setVisible(nv);
+                garment3DView.setManaged(nv);
+                if (nv && context.getActiveSelectedTop() != null) {
+                    garment3DView.setGarment(context.getActiveSelectedTop());
+                    garment3DView.syncWithPose(context.getActivePoseLandmarks());
+                }
+            }
+        });
+
         Button pinABtn = new Button("Pin Outfit A");
         pinABtn.getStyleClass().add("btn-secondary");
         pinABtn.setOnAction(e -> pinCurrentAsOutfitA());
@@ -144,7 +166,7 @@ public class TryOnStudioController {
         savePngBtn.getStyleClass().add("btn-accent-pink");
         savePngBtn.setOnAction(e -> saveCurrentTryOn());
 
-        toolbar.getChildren().addAll(uploadJumpBtn, detectBtn, showLandmarksCheck,
+        toolbar.getChildren().addAll(uploadJumpBtn, detectBtn, showLandmarksCheck, mode3DCheck, model3DBtn,
                 pinABtn, compareOutfitsBtn, beforeAfterBtn, savePngBtn);
 
         // Landmark Telemetry Bar
@@ -178,7 +200,14 @@ public class TryOnStudioController {
         previewScroll.setFitToWidth(true);
         previewScroll.setFitToHeight(true);
         previewScroll.getStyleClass().add("transparent-scroll");
-        VBox.setVgrow(previewScroll, Priority.ALWAYS);
+        HBox.setHgrow(previewScroll, Priority.ALWAYS);
+
+        garment3DView = new Garment3DView(250, 280);
+        garment3DView.setVisible(false);
+        garment3DView.setManaged(false);
+
+        HBox stageRow = new HBox(12, previewScroll, garment3DView);
+        VBox.setVgrow(stageRow, Priority.ALWAYS);
 
         // Bottom Zoom & Status Controls
         HBox bottomControls = new HBox(12);
@@ -211,7 +240,7 @@ public class TryOnStudioController {
         landmarkDetailsLabel.getStyleClass().add("muted-caption");
         landmarkDetailsLabel.setWrapText(true);
 
-        centerCard.getChildren().addAll(toolbar, telemetryBar, previewScroll, landmarkDetailsLabel, bottomControls);
+        centerCard.getChildren().addAll(toolbar, telemetryBar, stageRow, landmarkDetailsLabel, bottomControls);
         pane.setCenter(centerCard);
 
         // Right Outfit Selection & AR Fitting Panel
@@ -254,6 +283,7 @@ public class TryOnStudioController {
         adjTitle.getStyleClass().add("field-label");
 
         scaleSlider = createFitSlider(0.75, 1.35, 1.00);
+        depthSlider = createFitSlider(0.2, 1.6, 1.05);
         offsetXSlider = createFitSlider(-0.25, 0.25, 0.0);
         offsetYSlider = createFitSlider(-0.25, 0.25, 0.0);
         tiltSlider = createFitSlider(-20.0, 20.0, 0.0);
@@ -264,6 +294,7 @@ public class TryOnStudioController {
         resetFitBtn.setMaxWidth(Double.MAX_VALUE);
         resetFitBtn.setOnAction(e -> {
             scaleSlider.setValue(1.0);
+            depthSlider.setValue(1.05);
             offsetXSlider.setValue(0.0);
             offsetYSlider.setValue(0.0);
             tiltSlider.setValue(0.0);
@@ -276,6 +307,7 @@ public class TryOnStudioController {
         adjustBox.getChildren().addAll(
                 adjTitle,
                 sliderRow("Width Scale", scaleSlider),
+                sliderRow("3D Curve Depth", depthSlider),
                 sliderRow("Vertical Shift", offsetYSlider),
                 sliderRow("Horizontal Shift", offsetXSlider),
                 sliderRow("Tilt Angle", tiltSlider),
@@ -375,6 +407,9 @@ public class TryOnStudioController {
     public void selectGarment(Clothing item) {
         context.setActiveSelectedTop(item);
         selectedGarmentLabel.setText("Active: " + item.describeGarment());
+        if (garment3DView != null) {
+            garment3DView.setGarment(item);
+        }
         refreshCatalog();
         if (context.getActivePhotoMat() != null && context.getActivePoseLandmarks() == null) {
             detectBodyLandmarks();
@@ -414,13 +449,19 @@ public class TryOnStudioController {
         }
         PoseLandmarks pose = context.getActivePoseLandmarks();
         Clothing garment = context.getActiveSelectedTop();
+        if (garment3DView != null && garment3DView.isVisible()) {
+            garment3DView.setGarment(garment);
+            garment3DView.syncWithPose(pose);
+        }
         FitAdjustments adj = new FitAdjustments(
                 scaleSlider.getValue(),
                 offsetXSlider.getValue(),
                 offsetYSlider.getValue(),
                 tiltSlider.getValue(),
                 opacitySlider.getValue(),
-                showLandmarksCheck.isSelected()
+                showLandmarksCheck.isSelected(),
+                mode3DCheck.isSelected(),
+                depthSlider.getValue()
         );
 
         try {
@@ -493,7 +534,8 @@ public class TryOnStudioController {
                         context.getActivePoseLandmarks(),
                         garment,
                         new FitAdjustments(scaleSlider.getValue(), offsetXSlider.getValue(),
-                                offsetYSlider.getValue(), tiltSlider.getValue(), opacitySlider.getValue(), false)
+                                offsetYSlider.getValue(), tiltSlider.getValue(), opacitySlider.getValue(),
+                                false, mode3DCheck.isSelected(), depthSlider.getValue())
                 );
                 SavedOutfit saved = context.getTryOnExportService().saveTryOnResult(
                         context.getAuthenticationService().getCurrentUser().getId(),

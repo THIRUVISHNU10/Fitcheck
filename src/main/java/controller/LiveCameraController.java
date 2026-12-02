@@ -1,5 +1,6 @@
 package controller;
 
+import ar.Garment3DView;
 import ar.OverlayRenderer.FitAdjustments;
 import app.AppContext;
 import javafx.application.Platform;
@@ -11,6 +12,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
@@ -29,7 +31,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Module 6 Controller: Real-Time Webcam Feed, Live Pose Estimation, AR Try-On Overlay, and Snapshot Capture.
+ * Module 6 Controller: Real-Time Webcam Feed, Live Pose Estimation, 3D Volumetric AR Try-On Overlay,
+ * Interactive Pose-Synced 3D Garment Mesh Preview, and Snapshot Capture.
  */
 public class LiveCameraController {
     private final AppContext context;
@@ -43,8 +46,12 @@ public class LiveCameraController {
     private ComboBox<Integer> deviceCombo;
     private ComboBox<Clothing> garmentCombo;
     private CheckBox arOverlayCheck;
+    private CheckBox mode3DCheck;
     private CheckBox landmarkCheck;
     private CheckBox mirrorCheck;
+    private Slider depthSlider;
+    private Slider fitScaleSlider;
+    private Garment3DView garment3DView;
 
     private final AtomicBoolean frameBusy = new AtomicBoolean(false);
     private final AtomicInteger frameCounter = new AtomicInteger(0);
@@ -80,7 +87,7 @@ public class LiveCameraController {
         HBox controls = new HBox(10);
         controls.setAlignment(Pos.CENTER_LEFT);
 
-        Label title = new Label("Live Webcam AR Mirror");
+        Label title = new Label("Live Webcam 3D AR Mirror");
         title.getStyleClass().add("card-title");
 
         deviceCombo = new ComboBox<>();
@@ -108,54 +115,94 @@ public class LiveCameraController {
 
         controls.getChildren().addAll(title, new Label("Cam:"), deviceCombo, startBtn, stopBtn, captureBtn, photoModeBtn);
 
-        HBox optionsBar = new HBox(14);
+        HBox optionsBar = new HBox(12);
         optionsBar.setAlignment(Pos.CENTER_LEFT);
         optionsBar.getStyleClass().add("telemetry-bar");
         optionsBar.setPadding(new Insets(8, 12, 8, 12));
 
         garmentCombo = new ComboBox<>();
-        garmentCombo.setPromptText("Select Garment for Live AR");
-        garmentCombo.setPrefWidth(240);
+        garmentCombo.setPromptText("Select Garment for Live 3D AR");
+        garmentCombo.setPrefWidth(220);
+        garmentCombo.valueProperty().addListener((o, ov, nv) -> {
+            if (nv != null && garment3DView != null) {
+                garment3DView.setGarment(nv);
+            }
+        });
 
-        arOverlayCheck = new CheckBox("Live AR Clothing Overlay");
+        arOverlayCheck = new CheckBox("Live AR Try-On");
         arOverlayCheck.setSelected(true);
         arOverlayCheck.getStyleClass().add("modern-check");
 
-        landmarkCheck = new CheckBox("Show Pose Skeleton");
+        mode3DCheck = new CheckBox("3D Cloth Mesh");
+        mode3DCheck.setSelected(true);
+        mode3DCheck.getStyleClass().add("modern-check");
+
+        landmarkCheck = new CheckBox("Pose Skeleton");
         landmarkCheck.setSelected(true);
         landmarkCheck.getStyleClass().add("modern-check");
 
-        mirrorCheck = new CheckBox("Mirror Feed");
+        mirrorCheck = new CheckBox("Mirror");
         mirrorCheck.setSelected(true);
         mirrorCheck.getStyleClass().add("modern-check");
         mirrorCheck.selectedProperty().addListener((o, ov, nv) -> context.getCameraManager().setMirrorHorizontal(nv));
 
-        optionsBar.getChildren().addAll(new Label("Live Garment:"), garmentCombo, arOverlayCheck, landmarkCheck, mirrorCheck);
+        optionsBar.getChildren().addAll(new Label("Garment:"), garmentCombo,
+                arOverlayCheck, mode3DCheck, landmarkCheck, mirrorCheck);
 
-        statusLabel = new Label("Camera is idle. Click 'Start Camera' to launch OpenCV VideoCapture, or use Photo Try-On as primary mode.");
+        statusLabel = new Label("Camera is idle. Click 'Start Camera' for real-time 3D AR Try-On (cylindrical torso wrap, yaw perspective, arm follow & 3D shading).");
         statusLabel.getStyleClass().add("info-banner");
         statusLabel.setWrapText(true);
 
+        // Main horizontal split: Live Camera feed on left + Live 3D Mesh Inspector & Controls on right
+        HBox liveWorkspace = new HBox(14);
+        VBox.setVgrow(liveWorkspace, Priority.ALWAYS);
+
         cameraView = new ImageView();
         cameraView.setPreserveRatio(true);
-        cameraView.setFitWidth(780);
-        cameraView.setFitHeight(500);
+        cameraView.setFitWidth(700);
+        cameraView.setFitHeight(480);
 
         StackPane feedStage = new StackPane(cameraView);
         feedStage.getStyleClass().add("preview-stage");
-        feedStage.setMinHeight(460);
-        VBox.setVgrow(feedStage, Priority.ALWAYS);
-
-        telemetryLabel = new Label("Live Telemetry: Ready");
-        telemetryLabel.getStyleClass().add("muted-caption");
+        feedStage.setMinHeight(440);
 
         ScrollPane stageScroll = new ScrollPane(feedStage);
         stageScroll.setFitToWidth(true);
         stageScroll.setFitToHeight(true);
         stageScroll.getStyleClass().add("transparent-scroll");
-        VBox.setVgrow(stageScroll, Priority.ALWAYS);
+        HBox.setHgrow(stageScroll, Priority.ALWAYS);
 
-        card.getChildren().addAll(controls, optionsBar, statusLabel, stageScroll, telemetryLabel);
+        VBox right3DPanel = new VBox(12);
+        right3DPanel.setPrefWidth(270);
+        right3DPanel.setMinWidth(250);
+
+        garment3DView = new Garment3DView(250, 260);
+
+        VBox tuningBox = new VBox(8);
+        tuningBox.getStyleClass().add("subpanel");
+        tuningBox.setPadding(new Insets(10));
+
+        Label tuneLbl = new Label("Live 3D Fit Tuning");
+        tuneLbl.getStyleClass().add("field-label");
+
+        depthSlider = new Slider(0.3, 1.6, 1.1);
+        fitScaleSlider = new Slider(0.80, 1.30, 1.0);
+
+        tuningBox.getChildren().addAll(
+                tuneLbl,
+                new Label("3D Depth & Shading"),
+                depthSlider,
+                new Label("Garment Width Scale"),
+                fitScaleSlider
+        );
+
+        right3DPanel.getChildren().addAll(garment3DView, tuningBox);
+        liveWorkspace.getChildren().addAll(stageScroll, right3DPanel);
+
+        telemetryLabel = new Label("Live 3D Telemetry: Ready");
+        telemetryLabel.getStyleClass().add("muted-caption");
+
+        card.getChildren().addAll(controls, optionsBar, statusLabel, liveWorkspace, telemetryLabel);
         pane.setCenter(card);
         return pane;
     }
@@ -172,6 +219,9 @@ public class LiveCameraController {
             } else if (!tops.isEmpty()) {
                 garmentCombo.setValue(tops.get(0));
             }
+            if (garmentCombo.getValue() != null) {
+                garment3DView.setGarment(garmentCombo.getValue());
+            }
         } catch (DatabaseException ex) {
             statusLabel.setText("Could not load garments: " + ex.getMessage());
         }
@@ -179,6 +229,7 @@ public class LiveCameraController {
 
     private void startCamera() {
         int idx = deviceCombo.getValue() != null ? deviceCombo.getValue() : 0;
+        latestCameraPose = null;
         context.getCameraManager().setMirrorHorizontal(mirrorCheck.isSelected());
         boolean started = context.getCameraManager().startCamera(
                 idx,
@@ -209,18 +260,29 @@ public class LiveCameraController {
             int tick = frameCounter.incrementAndGet();
             int interval = Math.max(1, context.getConfig().getCameraPoseIntervalFrames());
             if (tick % interval == 0 || latestCameraPose == null) {
-                latestCameraPose = context.getPoseDetector().detectPose(working);
+                PoseLandmarks detected = context.getPoseDetector().detectPose(working);
+                latestCameraPose = PoseLandmarks.smooth(latestCameraPose, detected, 0.58);
             }
 
             Mat output = working;
             boolean renderedSeparate = false;
             Clothing selected = garmentCombo.getValue();
             if (arOverlayCheck.isSelected() && latestCameraPose != null) {
+                FitAdjustments liveAdj = new FitAdjustments(
+                        fitScaleSlider.getValue(),
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0,
+                        landmarkCheck.isSelected(),
+                        mode3DCheck.isSelected(),
+                        depthSlider.getValue()
+                );
                 output = context.getClothingOverlay().renderOverlay(
                         working,
                         latestCameraPose,
                         selected,
-                        FitAdjustments.defaults(landmarkCheck.isSelected())
+                        liveAdj
                 );
                 renderedSeparate = true;
             }
@@ -230,7 +292,9 @@ public class LiveCameraController {
             Platform.runLater(() -> {
                 cameraView.setImage(fxImage);
                 if (snapPose != null) {
-                    telemetryLabel.setText("Live Telemetry: " + snapPose.formatDimensionsSummary() + " [" + snapPose.getDetectionMethod() + "]");
+                    garment3DView.syncWithPose(snapPose);
+                    telemetryLabel.setText("Live 3D Telemetry: " + snapPose.formatDimensionsSummary()
+                            + " [" + snapPose.getDetectionMethod() + "]");
                 }
             });
 

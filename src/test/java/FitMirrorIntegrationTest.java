@@ -115,23 +115,31 @@ class FitMirrorIntegrationTest {
             assertNotNull(pose.getNeckPosition());
 
             ClothingOverlay overlay = new ClothingOverlay(processor, detector);
-            TShirt tee = new TShirt(1, "Obsidian Tee", "Black", "#18181B", "Streetwear", "Casual",
-                    "/clothing/tshirt_obsidian_crew.png", true, 0.11, 0.53, 1.0, false, false, "Crew");
-            Mat rendered = overlay.renderOverlay(resized, pose, tee, FitAdjustments.defaults(true));
-            assertEquals(resized.cols(), rendered.cols());
-            assertEquals(resized.rows(), rendered.rows());
+            TShirt tee = new TShirt(1, "Lavender Tee", "Lavender", "#A78BFA", "Minimalist", "Casual",
+                    "/clothing/tshirt_lavender_oversize.png", true, 0.11, 0.54, 1.04, false, false, "Crew");
+            Mat rendered3D = overlay.renderOverlay(resized, pose, tee, FitAdjustments.defaults(true));
+            assertEquals(resized.cols(), rendered3D.cols());
+            assertEquals(resized.rows(), rendered3D.rows());
 
-            Path outPng = tempDir.resolve("tryon_result.png");
-            ImageFxConverter.saveMatAsPng(rendered, outPng);
+            PoseLandmarks smoothed = PoseLandmarks.smooth(pose, pose, 0.55);
+            assertNotNull(smoothed);
+            assertTrue(Math.abs(smoothed.getBodyYawDeg()) <= 40.0);
+
+            Path outPng = tempDir.resolve("tryon_result_3d.png");
+            ImageFxConverter.saveMatAsPng(rendered3D, outPng);
             assertTrue(Files.exists(outPng));
             assertTrue(Files.size(outPng) > 1000);
-            rendered.release();
+            rendered3D.release();
 
             Shirt oxford = new Shirt(2, "Midnight Navy Oxford Shirt", "Navy", "#1E3A8A", "Smart Casual", "Formal",
                     "/clothing/shirt_navy_oxford.png", true, 0.12, 0.52, 1.02, false, false, "Button-Down Collar");
-            Mat renderedShirt = overlay.renderOverlay(resized, pose, oxford, FitAdjustments.defaults(false));
-            assertFalse(renderedShirt.empty());
-            renderedShirt.release();
+            Mat renderedShirt3D = overlay.renderOverlay(resized, pose, oxford, FitAdjustments.defaults(false));
+            assertFalse(renderedShirt3D.empty());
+            renderedShirt3D.release();
+
+            Mat renderedShirt2D = overlay.renderOverlay(resized, pose, oxford, FitAdjustments.defaults2D(false));
+            assertFalse(renderedShirt2D.empty());
+            renderedShirt2D.release();
         }
 
         sample.release();
@@ -217,6 +225,7 @@ class FitMirrorIntegrationTest {
 
                 dashboard.navigateTo("UPLOAD");
                 dashboard.navigateTo("TRYON");
+                dashboard.navigateTo("CAMERA");
                 dashboard.navigateTo("COLLECTION");
                 dashboard.navigateTo("RECOMMENDATIONS");
                 dashboard.navigateTo("WARDROBE");

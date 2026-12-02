@@ -45,8 +45,14 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
     private static final int IDX_NOSE = 0;
     private static final int IDX_LEFT_EYE = 1;
     private static final int IDX_RIGHT_EYE = 2;
+    private static final int IDX_LEFT_EAR = 3;
+    private static final int IDX_RIGHT_EAR = 4;
     private static final int IDX_LEFT_SHOULDER = 5;
     private static final int IDX_RIGHT_SHOULDER = 6;
+    private static final int IDX_LEFT_ELBOW = 7;
+    private static final int IDX_RIGHT_ELBOW = 8;
+    private static final int IDX_LEFT_WRIST = 9;
+    private static final int IDX_RIGHT_WRIST = 10;
     private static final int IDX_LEFT_HIP = 11;
     private static final int IDX_RIGHT_HIP = 12;
 
@@ -203,8 +209,14 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
             LandmarkPoint nose = extractKeypoint(raw, IDX_NOSE, prep);
             LandmarkPoint leftEye = extractKeypoint(raw, IDX_LEFT_EYE, prep);
             LandmarkPoint rightEye = extractKeypoint(raw, IDX_RIGHT_EYE, prep);
+            LandmarkPoint leftEar = extractKeypoint(raw, IDX_LEFT_EAR, prep);
+            LandmarkPoint rightEar = extractKeypoint(raw, IDX_RIGHT_EAR, prep);
             LandmarkPoint leftShoulder = extractKeypoint(raw, IDX_LEFT_SHOULDER, prep);
             LandmarkPoint rightShoulder = extractKeypoint(raw, IDX_RIGHT_SHOULDER, prep);
+            LandmarkPoint leftElbow = extractKeypoint(raw, IDX_LEFT_ELBOW, prep);
+            LandmarkPoint rightElbow = extractKeypoint(raw, IDX_RIGHT_ELBOW, prep);
+            LandmarkPoint leftWrist = extractKeypoint(raw, IDX_LEFT_WRIST, prep);
+            LandmarkPoint rightWrist = extractKeypoint(raw, IDX_RIGHT_WRIST, prep);
             LandmarkPoint leftHip = extractKeypoint(raw, IDX_LEFT_HIP, prep);
             LandmarkPoint rightHip = extractKeypoint(raw, IDX_RIGHT_HIP, prep);
 
@@ -240,6 +252,12 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
                     leftHip,
                     rightHip,
                     neck,
+                    leftElbow,
+                    rightElbow,
+                    leftWrist,
+                    rightWrist,
+                    leftEar,
+                    rightEar,
                     bgrImage.cols(),
                     bgrImage.rows(),
                     hipsEstimated,
@@ -487,7 +505,19 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
         drawJoint(canvas, rh, radius, purple, white);
         drawJoint(canvas, neck, radius + 1, pink, white);
 
-        String label = String.format("W: %.0fpx  Size: %s", pose.getShoulderWidthPx(), pose.getRecommendedSize());
+        if (pose.getLeftElbow() != null && pose.getLeftElbow().getConfidence() >= confidenceThreshold) {
+            Point le = toPoint(pose.getLeftElbow());
+            Imgproc.line(canvas, ls, le, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+            drawJoint(canvas, le, Math.max(3, radius - 1), cyan, white);
+        }
+        if (pose.getRightElbow() != null && pose.getRightElbow().getConfidence() >= confidenceThreshold) {
+            Point re = toPoint(pose.getRightElbow());
+            Imgproc.line(canvas, rs, re, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+            drawJoint(canvas, re, Math.max(3, radius - 1), cyan, white);
+        }
+
+        String label = String.format("W: %.0fpx  Yaw: %.0f deg  Size: %s",
+                pose.getShoulderWidthPx(), pose.getBodyYawDeg(), pose.getRecommendedSize());
         double labelX = Math.max(10, Math.min(canvas.cols() - 220, sMid.x - 80));
         double labelY = Math.max(24, neck.y - 16);
         Imgproc.putText(canvas, label, new Point(labelX, labelY), Imgproc.FONT_HERSHEY_SIMPLEX,

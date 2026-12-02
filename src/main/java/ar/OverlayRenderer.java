@@ -11,7 +11,7 @@ import util.ImageValidationException;
 public interface OverlayRenderer {
 
     /**
-     * Configuration parameters for interactive AR garment fitting.
+     * Configuration parameters for interactive 2D/3D AR garment fitting.
      */
     class FitAdjustments {
         private final double scaleFactor;
@@ -20,19 +20,33 @@ public interface OverlayRenderer {
         private final double rotationOffsetDeg;
         private final double opacity;
         private final boolean showLandmarks;
+        private final boolean mode3D;
+        private final double depthIntensity;
 
         public FitAdjustments(double scaleFactor, double offsetXRatio, double offsetYRatio,
                               double rotationOffsetDeg, double opacity, boolean showLandmarks) {
+            this(scaleFactor, offsetXRatio, offsetYRatio, rotationOffsetDeg, opacity, showLandmarks, true, 1.0);
+        }
+
+        public FitAdjustments(double scaleFactor, double offsetXRatio, double offsetYRatio,
+                              double rotationOffsetDeg, double opacity, boolean showLandmarks,
+                              boolean mode3D, double depthIntensity) {
             this.scaleFactor = scaleFactor;
             this.offsetXRatio = offsetXRatio;
             this.offsetYRatio = offsetYRatio;
             this.rotationOffsetDeg = rotationOffsetDeg;
             this.opacity = opacity;
             this.showLandmarks = showLandmarks;
+            this.mode3D = mode3D;
+            this.depthIntensity = depthIntensity;
         }
 
         public static FitAdjustments defaults(boolean showLandmarks) {
-            return new FitAdjustments(1.0, 0.0, 0.0, 0.0, 1.0, showLandmarks);
+            return new FitAdjustments(1.0, 0.0, 0.0, 0.0, 1.0, showLandmarks, true, 1.0);
+        }
+
+        public static FitAdjustments defaults2D(boolean showLandmarks) {
+            return new FitAdjustments(1.0, 0.0, 0.0, 0.0, 1.0, showLandmarks, false, 0.0);
         }
 
         public double getScaleFactor() {
@@ -57,6 +71,14 @@ public interface OverlayRenderer {
 
         public boolean isShowLandmarks() {
             return showLandmarks;
+        }
+
+        public boolean isMode3D() {
+            return mode3D;
+        }
+
+        public double getDepthIntensity() {
+            return depthIntensity;
         }
     }
 

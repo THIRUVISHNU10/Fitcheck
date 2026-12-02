@@ -8,6 +8,7 @@ import model.PoseLandmarks.LandmarkPoint;
 import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
+import org.opencv.core.MatOfPoint2f;
 import org.opencv.core.Point;
 import org.opencv.core.Rect;
 import org.opencv.core.Scalar;
@@ -19,8 +20,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Dynamic AR virtual clothing overlay engine positioning, scaling, rotating, and blending
- * transparent PNG garments onto detected body landmarks.
+ * Dynamic AR virtual clothing overlay engine supporting both classic 2D affine fitting
+ * and 3D Volumetric Cloth Mesh Warping (cylindrical torso relief, elbow-aware sleeves,
+ * 3D perspective homography, and Lambertian surface shading).
  */
 public class ClothingOverlay implements OverlayRenderer {
     private final ImageProcessor imageProcessor;
@@ -44,7 +46,11 @@ public class ClothingOverlay implements OverlayRenderer {
         if (garment != null && garment.isUpperBodyGarment() && landmarks != null) {
             Mat garmentMat = getOrLoadGarmentMat(garment);
             if (garmentMat != null && !garmentMat.empty()) {
-                applyGarmentToCanvas(canvas, landmarks, garment, garmentMat, adj);
+                if (adj.isMode3D()) {
+                    apply3DClothMeshToCanvas(canvas, landmarks, garment, garmentMat, adj);
+                } else {
+                    apply2DAffineToCanvas(canvas, landmarks, garment, garmentMat, adj);
+                }
             }
         }
 
@@ -65,12 +71,324 @@ public class ClothingOverlay implements OverlayRenderer {
         return loaded;
     }
 
-    private void applyGarmentToCanvas(Mat canvas, PoseLandmarks landmarks, Clothing garment,
-                                      Mat rawGarmentBgra, FitAdjustments adj) {
+    /**
+     * 3D AR Cloth Pipeline:
+     * 1. Cylindrical torso curve + elbow-articulated sleeve warp via OpenCV remap.
+     * 2. 3D surface-normal Lambertian lighting & fabric drape depth shading.
+     * 3. 3D torso perspective homography across detected shoulders & hips.
+     */
+    private void apply3DClothMeshToCanvas(Mat canvas, PoseLandmarks landmarks, Clothing garment,
+                                          Mat rawGarmentBgra, FitAdjustments adj) {
         double shoulderWidth = landmarks.getShoulderWidthPx();
         double torsoHeight = landmarks.getTorsoHeightPx();
 
-        // Pose models detect internal shoulder joints (~80% of outer deltoid width); scale to full garment shoulder span.
+        double outerShoulderSpan = shoulderWidth * 1.24;
+        double spanRatio = Math.max(0.25, garment.getShoulderSpanRatio());
+        double targetW = (outerShoulderSpan / spanRatio) * garment.getEffectiveFitMultiplier() * adj.getScaleFactor();
+        targetW = Math.max(48.0, Math.min(canvas.cols() * 2.2, targetW));
+
+        double aspect = (double) rawGarmentBgra.rows() / Math.max(1, rawGarmentBgra.cols());
+        double naturalH = targetW * aspect;
+        double collarRatio = Math.max(0.03, Math.min(0.30, garment.getCollarRatio()));
+        double desiredGarmentH = (torsoHeight * 1.18) / Math.max(0.35, 1.0 - collarRatio);
+        double heightScale = Math.max(0.90, Math.min(1.18, desiredGarmentH / Math.max(1.0, naturalH)));
+        double targetH = Math.max(48.0, naturalH * heightScale);
+
+        int scaledW = Math.max(24, (int) Math.round(targetW));
+        int scaledH = Math.max(24, (int) Math.round(targetH));
+
+        Mat scaledGarment = new Mat();
+        Mat curvedGarment = new Mat();
+        Mat warpedGarment = new Mat();
+
+        try {
+            Imgproc.resize(rawGarmentBgra, scaledGarment, new Size(scaledW, scaledH), 0, 0,
+                    scaledW < rawGarmentBgra.cols() ? Imgproc.INTER_AREA : Imgproc.INTER_LINEAR);
+
+            // Step 1 & 2: Cylindrical 3D chest curve + sleeve articulation + 3D shading
+            double depth = Math.max(0.2, Math.min(1.8, adj.getDepthIntensity()));
+            double yawRad = Math.toRadians(landmarks.getBodyYawDeg());
+            double leftArmDeltaDeg = computeSleeveBendDeg(landmarks, true);
+            double rightArmDeltaDeg = computeSleeveBendDeg(landmarks, false);
+
+            applyCylindricalMeshAnd3DShading(scaledGarment, curvedGarment, collarRatio, spanRatio,
+                    yawRad, depth, leftArmDeltaDeg, rightArmDeltaDeg);
+
+            // Step 3: 3D Perspective Homography onto detected torso quad
+            LandmarkPoint[] imgShoulders = orderLeftRight(landmarks.getLeftShoulder(), landmarks.getRightShoulder());
+            LandmarkPoint[] imgHips = orderLeftRight(landmarks.getLeftHip(), landmarks.getRightHip());
+
+            LandmarkPoint imgLSh = imgShoulders[0];
+            LandmarkPoint imgRSh = imgShoulders[1];
+            LandmarkPoint imgLHip = imgHips[0];
+            LandmarkPoint imgRHip = imgHips[1];
+
+            LandmarkPoint neck = landmarks.getNeckPosition();
+            LandmarkPoint sMid = landmarks.getShoulderMidpoint();
+            double anchorX = (neck.getX() * 0.65 + sMid.getX() * 0.35) + adj.getOffsetXRatio() * shoulderWidth;
+            double anchorY = (neck.getY() * 0.88 + sMid.getY() * 0.12) + adj.getOffsetYRatio() * torsoHeight;
+
+            double shiftX = anchorX - sMid.getX();
+            double shiftY = anchorY - sMid.getY();
+
+            // Expand internal shoulder joints to outer garment deltoid span & apply yaw perspective scaling
+            double widthExpand = 1.24 * garment.getEffectiveFitMultiplier() * adj.getScaleFactor();
+            double yawSin = Math.sin(yawRad);
+            double nearScaleL = 1.0 - 0.08 * yawSin * depth;
+            double nearScaleR = 1.0 + 0.08 * yawSin * depth;
+
+            Point dstTopL = expandAroundMid(sMid, imgLSh, widthExpand, shiftX, shiftY, nearScaleL);
+            Point dstTopR = expandAroundMid(sMid, imgRSh, widthExpand, shiftX, shiftY, nearScaleR);
+
+            // Derive bottom torso anchors blending detected hips with proportional garment drop
+            LandmarkPoint hMid = landmarks.getHipMidpoint();
+            double torsoDrop = Math.max(torsoHeight * 1.10, scaledH * (0.90 - collarRatio));
+            double hipExpand = Math.max(widthExpand * 0.92, (shoulderWidth * widthExpand * 0.86) / Math.max(20.0, landmarks.getHipWidthPx()));
+            Point rawBotL = expandAroundMid(hMid, imgLHip, hipExpand, shiftX, shiftY + (torsoDrop - torsoHeight) * 0.82, nearScaleL);
+            Point rawBotR = expandAroundMid(hMid, imgRHip, hipExpand, shiftX, shiftY + (torsoDrop - torsoHeight) * 0.82, nearScaleR);
+
+            // Apply optional manual tilt adjustment around collarbone anchor
+            if (Math.abs(adj.getRotationOffsetDeg()) > 0.05) {
+                double rad = Math.toRadians(adj.getRotationOffsetDeg());
+                dstTopL = rotatePoint(dstTopL, anchorX, anchorY, rad);
+                dstTopR = rotatePoint(dstTopR, anchorX, anchorY, rad);
+                rawBotL = rotatePoint(rawBotL, anchorX, anchorY, rad);
+                rawBotR = rotatePoint(rawBotR, anchorX, anchorY, rad);
+            }
+
+            double halfSpanW = scaledW * spanRatio * 0.5;
+            double topY = scaledH * collarRatio;
+            double botY = scaledH * 0.90;
+
+            MatOfPoint2f srcPts = new MatOfPoint2f(
+                    new Point(scaledW * 0.5 - halfSpanW, topY),
+                    new Point(scaledW * 0.5 + halfSpanW, topY),
+                    new Point(scaledW * 0.5 + halfSpanW * 0.88, botY),
+                    new Point(scaledW * 0.5 - halfSpanW * 0.88, botY)
+            );
+            MatOfPoint2f dstPts = new MatOfPoint2f(dstTopL, dstTopR, rawBotR, rawBotL);
+
+            Mat homography = Imgproc.getPerspectiveTransform(srcPts, dstPts);
+            srcPts.release();
+            dstPts.release();
+
+            try {
+                // Transform outer garment corners to get exact clipped-free bounding box in canvas
+                MatOfPoint2f cornersIn = new MatOfPoint2f(
+                        new Point(0, 0),
+                        new Point(scaledW, 0),
+                        new Point(scaledW, scaledH),
+                        new Point(0, scaledH)
+                );
+                MatOfPoint2f cornersOut = new MatOfPoint2f();
+                Core.perspectiveTransform(cornersIn, cornersOut, homography);
+                Point[] pts = cornersOut.toArray();
+                cornersIn.release();
+                cornersOut.release();
+
+                double minX = Double.MAX_VALUE;
+                double minY = Double.MAX_VALUE;
+                double maxX = -Double.MAX_VALUE;
+                double maxY = -Double.MAX_VALUE;
+                for (Point p : pts) {
+                    minX = Math.min(minX, p.x);
+                    minY = Math.min(minY, p.y);
+                    maxX = Math.max(maxX, p.x);
+                    maxY = Math.max(maxY, p.y);
+                }
+
+                int pasteX = (int) Math.floor(minX);
+                int pasteY = (int) Math.floor(minY);
+                int boundW = Math.max(16, Math.min(canvas.cols() * 2, (int) Math.ceil(maxX - minX)));
+                int boundH = Math.max(16, Math.min(canvas.rows() * 2, (int) Math.ceil(maxY - minY)));
+
+                // Shift homography translation into local bounding box coordinates
+                Mat shiftMat = Mat.eye(3, 3, CvType.CV_64F);
+                shiftMat.put(0, 2, -pasteX);
+                shiftMat.put(1, 2, -pasteY);
+                Mat localH = new Mat();
+                Core.gemm(shiftMat, homography, 1.0, new Mat(), 0.0, localH);
+                shiftMat.release();
+
+                Imgproc.warpPerspective(curvedGarment, warpedGarment, localH, new Size(boundW, boundH),
+                        Imgproc.INTER_LINEAR, Core.BORDER_CONSTANT, new Scalar(0, 0, 0, 0));
+                localH.release();
+
+                double lightingFactor = estimateTorsoLightingFactor(canvas, landmarks);
+                alphaBlendBgraOntoBgr(canvas, warpedGarment, pasteX, pasteY, adj.getOpacity(), lightingFactor);
+            } finally {
+                homography.release();
+            }
+        } finally {
+            scaledGarment.release();
+            curvedGarment.release();
+            warpedGarment.release();
+        }
+    }
+
+    private void applyCylindricalMeshAnd3DShading(Mat srcBgra, Mat dstBgra, double collarRatio, double spanRatio,
+                                                  double yawRad, double depth, double leftArmDeltaDeg, double rightArmDeltaDeg) {
+        int w = srcBgra.cols();
+        int h = srcBgra.rows();
+        Mat mapX = new Mat(h, w, CvType.CV_32FC1);
+        Mat mapY = new Mat(h, w, CvType.CV_32FC1);
+
+        float[] mx = new float[w * h];
+        float[] my = new float[w * h];
+
+        double halfCore = Math.max(0.20, spanRatio * 0.56);
+        double leftPivotX = (0.5 - halfCore * 0.92) * w;
+        double rightPivotX = (0.5 + halfCore * 0.92) * w;
+        double shoulderPivotY = (collarRatio + 0.06) * h;
+
+        double leftArmRad = Math.toRadians(leftArmDeltaDeg);
+        double rightArmRad = Math.toRadians(rightArmDeltaDeg);
+
+        for (int y = 0; y < h; y++) {
+            double v = (double) y / h;
+            double chestWeight = Math.max(0.0, Math.sin(Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.78)) * Math.PI));
+
+            for (int x = 0; x < w; x++) {
+                double u = (double) x / w;
+                int idx = y * w + x;
+
+                double sx = x;
+                double sy = y;
+
+                // Cylindrical 3D torso projection inside torso width
+                double du = u - 0.5;
+                if (Math.abs(du) <= halfCore) {
+                    double t = du / halfCore; // [-1, 1]
+                    double cylArc = (2.0 / Math.PI) * Math.asin(Math.max(-0.99, Math.min(0.99, t)));
+                    double blendedT = t * (1.0 - 0.42 * depth) + cylArc * (0.42 * depth);
+                    // Asymmetric yaw wrap shift
+                    blendedT += Math.sin(yawRad) * 0.10 * (1.0 - t * t) * depth;
+                    sx = (0.5 + blendedT * halfCore) * w;
+
+                    // Subtle 3D chest arch uplift toward center
+                    double zBulge = Math.sqrt(Math.max(0.0, 1.0 - t * t));
+                    sy = y - zBulge * chestWeight * 0.028 * h * depth;
+                } else if (u < 0.5 - halfCore && Math.abs(leftArmDeltaDeg) > 1.0) {
+                    // Articulated image-left sleeve rotation smoothly feathered from shoulder joint
+                    double uWeight = Math.min(1.0, ((0.5 - halfCore) - u) / 0.26);
+                    double vWeight = Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.22));
+                    double ang = leftArmRad * uWeight * vWeight;
+                    double dx = x - leftPivotX;
+                    double dy = y - shoulderPivotY;
+                    sx = leftPivotX + dx * Math.cos(ang) + dy * Math.sin(ang);
+                    sy = shoulderPivotY - dx * Math.sin(ang) + dy * Math.cos(ang);
+                } else if (u > 0.5 + halfCore && Math.abs(rightArmDeltaDeg) > 1.0) {
+                    // Articulated image-right sleeve rotation smoothly feathered from shoulder joint
+                    double uWeight = Math.min(1.0, (u - (0.5 + halfCore)) / 0.26);
+                    double vWeight = Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.22));
+                    double ang = rightArmRad * uWeight * vWeight;
+                    double dx = x - rightPivotX;
+                    double dy = y - shoulderPivotY;
+                    sx = rightPivotX + dx * Math.cos(ang) + dy * Math.sin(ang);
+                    sy = shoulderPivotY - dx * Math.sin(ang) + dy * Math.cos(ang);
+                }
+
+                mx[idx] = (float) sx;
+                my[idx] = (float) sy;
+            }
+        }
+
+        mapX.put(0, 0, mx);
+        mapY.put(0, 0, my);
+        Imgproc.remap(srcBgra, dstBgra, mapX, mapY, Imgproc.INTER_LINEAR, Core.BORDER_CONSTANT, new Scalar(0, 0, 0, 0));
+        mapX.release();
+        mapY.release();
+
+        // Apply 3D Lambertian surface normal shading directly to curved BGRA pixels
+        byte[] pixels = new byte[w * h * 4];
+        dstBgra.get(0, 0, pixels);
+
+        double yawSin = Math.sin(yawRad);
+        double lx = 0.16;
+        double ly = -0.24;
+        double lz = 0.957;
+
+        for (int y = 0; y < h; y++) {
+            double v = (double) y / h;
+            double ny = (v - 0.36) * 0.34 * depth;
+            double hemDrop = v > 0.78 ? (1.0 - (v - 0.78) * 0.25 * depth) : 1.0;
+
+            for (int x = 0; x < w; x++) {
+                int pIdx = (y * w + x) * 4;
+                int a = pixels[pIdx + 3] & 0xFF;
+                if (a == 0) {
+                    continue;
+                }
+                double u = (double) x / w;
+                double t = Math.max(-1.0, Math.min(1.0, (u - 0.5) / Math.max(0.28, halfCore * 1.15)));
+                double nx = Math.max(-0.92, Math.min(0.92, t * 0.70 * depth - yawSin * 0.36));
+                double nz = Math.sqrt(Math.max(0.12, 1.0 - nx * nx - ny * ny));
+
+                double ndotl = Math.max(0.0, nx * lx + ny * ly + nz * lz);
+                double fold = Math.sin(u * 22.0) * 0.018 * depth;
+                double shade = Math.max(0.72, Math.min(1.10, (0.75 + 0.33 * ndotl + fold) * hemDrop));
+
+                pixels[pIdx] = clampByte((pixels[pIdx] & 0xFF) * shade);
+                pixels[pIdx + 1] = clampByte((pixels[pIdx + 1] & 0xFF) * shade);
+                pixels[pIdx + 2] = clampByte((pixels[pIdx + 2] & 0xFF) * shade);
+            }
+        }
+        dstBgra.put(0, 0, pixels);
+    }
+
+    private double computeSleeveBendDeg(PoseLandmarks pose, boolean imageLeftSide) {
+        LandmarkPoint[] sh = orderLeftRight(pose.getLeftShoulder(), pose.getRightShoulder());
+        LandmarkPoint targetSh = imageLeftSide ? sh[0] : sh[1];
+        boolean matchedAnatomicalLeft = (targetSh == pose.getLeftShoulder());
+        LandmarkPoint elbow = matchedAnatomicalLeft ? pose.getLeftElbow() : pose.getRightElbow();
+
+        if (elbow == null || elbow.getConfidence() < 0.28) {
+            return 0.0;
+        }
+        double dx = elbow.getX() - targetSh.getX();
+        double dy = elbow.getY() - targetSh.getY();
+        if (Math.hypot(dx, dy) < 16.0) {
+            return 0.0;
+        }
+        double armAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
+        // Default garment PNG sleeve points ~108 deg (image-left) or ~72 deg (image-right)
+        double defaultDeg = imageLeftSide ? 108.0 : 72.0;
+        double delta = armAngleDeg - defaultDeg;
+        while (delta > 180.0) {
+            delta -= 360.0;
+        }
+        while (delta < -180.0) {
+            delta += 360.0;
+        }
+        return Math.max(-22.0, Math.min(22.0, delta * 0.65));
+    }
+
+    private LandmarkPoint[] orderLeftRight(LandmarkPoint a, LandmarkPoint b) {
+        return a.getX() <= b.getX() ? new LandmarkPoint[]{a, b} : new LandmarkPoint[]{b, a};
+    }
+
+    private Point expandAroundMid(LandmarkPoint mid, LandmarkPoint corner, double scaleX,
+                                  double shiftX, double shiftY, double perspectiveScale) {
+        double dx = (corner.getX() - mid.getX()) * scaleX * perspectiveScale;
+        double dy = (corner.getY() - mid.getY()) * perspectiveScale;
+        return new Point(mid.getX() + dx + shiftX, mid.getY() + dy + shiftY);
+    }
+
+    private Point rotatePoint(Point p, double cx, double cy, double rad) {
+        double dx = p.x - cx;
+        double dy = p.y - cy;
+        return new Point(cx + dx * Math.cos(rad) - dy * Math.sin(rad),
+                cy + dx * Math.sin(rad) + dy * Math.cos(rad));
+    }
+
+    /**
+     * Classic 2D affine overlay mode (retained for 2D vs 3D side-by-side comparison).
+     */
+    private void apply2DAffineToCanvas(Mat canvas, PoseLandmarks landmarks, Clothing garment,
+                                       Mat rawGarmentBgra, FitAdjustments adj) {
+        double shoulderWidth = landmarks.getShoulderWidthPx();
+        double torsoHeight = landmarks.getTorsoHeightPx();
+
         double outerShoulderSpan = shoulderWidth * 1.24;
         double targetW = (outerShoulderSpan / Math.max(0.25, garment.getShoulderSpanRatio()))
                 * garment.getEffectiveFitMultiplier()
@@ -80,7 +398,6 @@ public class ClothingOverlay implements OverlayRenderer {
         double aspect = (double) rawGarmentBgra.rows() / Math.max(1, rawGarmentBgra.cols());
         double naturalH = targetW * aspect;
 
-        // Adjust vertical proportion softly to match detected torso length without extreme distortion.
         double collarRatio = Math.max(0.03, Math.min(0.30, garment.getCollarRatio()));
         double desiredGarmentH = (torsoHeight * 1.18) / Math.max(0.35, 1.0 - collarRatio);
         double heightScale = desiredGarmentH / Math.max(1.0, naturalH);
@@ -100,7 +417,6 @@ public class ClothingOverlay implements OverlayRenderer {
             double pivotY = scaledH * collarRatio;
             double totalAngleDeg = landmarks.getShoulderAngleDeg() + adj.getRotationOffsetDeg();
 
-            // OpenCV positive angle is counter-clockwise; negate screen-clockwise tilt angle.
             Mat rotMat = Imgproc.getRotationMatrix2D(new Point(pivotX, pivotY), -totalAngleDeg, 1.0);
             try {
                 double[] cornersX = {0, scaledW, scaledW, 0};
@@ -131,7 +447,6 @@ public class ClothingOverlay implements OverlayRenderer {
                 Imgproc.warpAffine(scaledGarment, rotatedGarment, rotMat, new Size(boundW, boundH),
                         Imgproc.INTER_LINEAR, Core.BORDER_CONSTANT, new Scalar(0, 0, 0, 0));
 
-                // Anchor collar pivot cleanly at neck-base/collarbone between neck landmark and shoulder midpoint.
                 LandmarkPoint neck = landmarks.getNeckPosition();
                 LandmarkPoint sMid = landmarks.getShoulderMidpoint();
                 double anchorX = (neck.getX() * 0.65 + sMid.getX() * 0.35) + adj.getOffsetXRatio() * shoulderWidth;
@@ -165,7 +480,6 @@ public class ClothingOverlay implements OverlayRenderer {
         try {
             Scalar mean = Core.mean(roi);
             double luma = 0.114 * mean.val[0] + 0.587 * mean.val[1] + 0.299 * mean.val[2];
-            // Softly adapt garment brightness by +-10% to blend naturally with photo exposure.
             double factor = 0.90 + (luma / 255.0) * 0.20;
             return Math.max(0.90, Math.min(1.10, factor));
         } finally {
@@ -259,7 +573,7 @@ public class ClothingOverlay implements OverlayRenderer {
             Imgproc.resize(rightBgr, resizedRight, new Size(targetRightW, targetH));
 
             Mat combined = new Mat(targetH + headerH, targetLeftW + targetRightW + gap, CvType.CV_8UC3,
-                    new Scalar(32, 23, 15)); // Dark navy #0F172A in BGR
+                    new Scalar(32, 23, 15));
 
             Mat leftRoi = new Mat(combined, new Rect(0, headerH, targetLeftW, targetH));
             Mat rightRoi = new Mat(combined, new Rect(targetLeftW + gap, headerH, targetRightW, targetH));
