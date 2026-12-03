@@ -3,127 +3,530 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FitMirror AR — AI Virtual Clothing Try-On (Pure Java)</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --card: #162036;
-      --border: #243047;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --purple: #8b5cf6;
-      --pink: #ec4899;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #1f1638, var(--bg) 55%);
-      color: var(--text);
-      line-height: 1.6;
-      min-height: 100vh;
-    }
-    .container { max-width: 1060px; margin: 0 auto; padding: 48px 24px; }
-    .badge {
-      display: inline-block;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, rgba(139,92,246,0.25), rgba(236,72,153,0.25));
-      border: 1px solid rgba(236,72,153,0.5);
-      color: #f5d0fe;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.15; margin-bottom: 14px; }
-    .subtitle { color: #cbd5e1; font-size: 1.12rem; max-width: 720px; margin-bottom: 28px; }
-    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 48px; }
-    .btn {
-      text-decoration: none;
-      padding: 13px 24px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 0.96rem;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .btn:hover { transform: translateY(-2px); opacity: 0.95; }
-    .btn-primary { background: linear-gradient(90deg, var(--purple), var(--pink)); color: #fff; }
-    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 18px;
-      margin-bottom: 44px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-    }
-    .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: #e9d5ff; }
-    .card p { color: var(--muted); font-size: 0.92rem; }
-    .code-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      font-family: Consolas, monospace;
-      font-size: 0.9rem;
-      color: #e2e8f0;
-      overflow-x: auto;
-    }
-    footer { margin-top: 44px; color: var(--muted); font-size: 0.88rem; text-align: center; }
-  </style>
+  <title>FitMirror AR — Online 3D Virtual Try-On & AI Outfit Studio</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <main class="container">
-    <span class="badge">100% PURE JAVA  •  JAVAFX + OPENCV + ONNX RUNTIME + SQLITE</span>
-    <h1>FitMirror AR</h1>
-    <p class="subtitle">
-      AI-Powered Virtual Clothing Try-On and Outfit Recommendation Desktop System built completely in Java for Eclipse IDE &amp; Maven.
-    </p>
 
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://github.com/THIRUVISHNU10/Fitcheck" target="_blank" rel="noopener">
-        View Source on GitHub
-      </a>
-      <a class="btn btn-secondary" href="https://github.com/THIRUVISHNU10/Fitcheck/actions" target="_blank" rel="noopener">
-        Download Latest CI Build (Artifacts)
-      </a>
+  <!-- ==================== MODULE 1: LOGIN & REGISTRATION ==================== -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-grid">
+      <div class="auth-brand-card">
+        <div>
+          <span class="pill-accent">ONLINE WEB EDITION • MOBILE &amp; DESKTOP READY</span>
+          <h1 class="hero-title" style="margin-top: 14px;">FitMirror AR</h1>
+          <p class="hero-subtitle">
+            AI-Powered 3D Virtual Clothing Try-On &amp; Intelligent Outfit Recommendation System — accessible directly from any phone or desktop browser.
+          </p>
+        </div>
+
+        <div class="feature-list">
+          <div class="feature-item">
+            <strong>✦ Browser AI Pose Estimation</strong>
+            <span>Detects shoulders, hips, neck, elbows &amp; 3D body orientation in real time via MediaPipe AI (with offline CV fallback).</span>
+          </div>
+          <div class="feature-item">
+            <strong>✦ 3D Volumetric Cloth Mesh Try-On</strong>
+            <span>Curved chest wrap, 3D perspective warping, arm follow &amp; Lambertian lighting over your photo or live camera.</span>
+          </div>
+          <div class="feature-item">
+            <strong>✦ Interactive 3D Garment Viewer</strong>
+            <span>Drag with finger or mouse to inspect Shirts, T-Shirts &amp; Jackets in 3D synced with your body movement.</span>
+          </div>
+          <div class="feature-item">
+            <strong>✦ AI Outfit Advisor, Wardrobe &amp; Compare</strong>
+            <span>HSV color-wheel pairings, custom PNG upload, Before/After gallery &amp; PNG download.</span>
+          </div>
+        </div>
+
+        <div class="muted" id="auth-ai-status">AI Pose Engine: Initializing browser engine...</div>
+      </div>
+
+      <div class="auth-form-card">
+        <h2 id="auth-heading">Welcome Back</h2>
+
+        <div class="tabs">
+          <button id="tab-login" class="tab-btn active" type="button">Sign In</button>
+          <button id="tab-register" class="tab-btn" type="button">Create Account</button>
+        </div>
+
+        <div id="auth-error" class="banner error hidden"></div>
+
+        <form id="login-form" class="form-stack">
+          <div class="field-group">
+            <label for="login-identifier">Username or Email</label>
+            <input id="login-identifier" class="input" type="text" placeholder="Enter username or email" required />
+          </div>
+          <div class="field-group">
+            <label for="login-password">Password</label>
+            <input id="login-password" class="input" type="password" placeholder="Enter your password" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Sign In to FitMirror Studio</button>
+          <button id="btn-demo-fill" type="button" class="btn btn-secondary">Quick Fill Demo Account (demo / Demo@123)</button>
+        </form>
+
+        <form id="register-form" class="form-stack hidden">
+          <div class="field-group">
+            <label for="reg-fullname">Full Name</label>
+            <input id="reg-fullname" class="input" type="text" placeholder="e.g., Priya Sharma" required />
+          </div>
+          <div class="row-2">
+            <div class="field-group">
+              <label for="reg-username">Username</label>
+              <input id="reg-username" class="input" type="text" placeholder="letters, digits, _" required />
+            </div>
+            <div class="field-group">
+              <label for="reg-email">Email</label>
+              <input id="reg-email" class="input" type="email" placeholder="you@example.com" required />
+            </div>
+          </div>
+          <div class="field-group">
+            <label for="reg-password">Password (min 6 characters)</label>
+            <input id="reg-password" class="input" type="password" placeholder="Create password" required />
+          </div>
+          <div class="row-2">
+            <div class="field-group">
+              <label for="reg-style">Preferred Style</label>
+              <select id="reg-style">
+                <option>Smart Casual</option>
+                <option>Casual</option>
+                <option>Formal</option>
+                <option>Streetwear</option>
+                <option>Minimalist</option>
+                <option>Evening</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="reg-color">Favorite Color</label>
+              <select id="reg-color">
+                <option>Navy</option>
+                <option>Black</option>
+                <option>Lavender</option>
+                <option>White</option>
+                <option>Crimson</option>
+                <option>Indigo</option>
+                <option>Plum</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Create Account &amp; Launch Studio</button>
+        </form>
+      </div>
     </div>
+  </section>
 
-    <section class="grid">
-      <article class="card">
-        <h3>ONNX MoveNet Pose AI</h3>
-        <p>Detects left/right shoulders, hips, neck position, torso dimensions, and tilt directly in Java via ONNX Runtime.</p>
-      </article>
-      <article class="card">
-        <h3>Dynamic AR Clothing Overlay</h3>
-        <p>Scales, rotates with OpenCV warpAffine, adapts lighting, and blends transparent PNG Shirts, T-Shirts &amp; Jackets.</p>
-      </article>
-      <article class="card">
-        <h3>AI Outfit Recommendations</h3>
-        <p>HSV color-wheel harmony, Casual/Formal/Party rules, and body-build fit recommendations with explanations.</p>
-      </article>
-      <article class="card">
-        <h3>Webcam, Wardrobe &amp; Compare</h3>
-        <p>Real-time OpenCV webcam mode, custom PNG wardrobe CRUD, Before/After &amp; dual outfit comparison saved to SQLite.</p>
-      </article>
-    </section>
+  <!-- ==================== MODULE 2+: MAIN DASHBOARD SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <div id="mobile-backdrop" class="mobile-backdrop"></div>
 
-    <section class="code-box">
-      <div><strong>Run locally in 2 commands (Windows / Eclipse):</strong></div><br/>
-      <div>git clone https://github.com/THIRUVISHNU10/Fitcheck.git</div>
-      <div>cd Fitcheck</div>
-      <div>.\mvnw.cmd clean test</div>
-      <div>.\mvnw.cmd javafx:run</div>
-    </section>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">✦ FitMirror AR</div>
+      <div class="sidebar-sub">Online 3D Try-On Studio</div>
 
-    <footer>
-      FitMirror AR • Built by THIRUVISHNU10 • Java 21+ / JavaFX / OpenCV / ONNX Runtime / SQLite
-    </footer>
-  </main>
+      <button class="nav-btn active" data-view="dashboard">🏠 Dashboard Home</button>
+      <button class="nav-btn" data-view="tryon">🧥 Virtual Try-On (3D)</button>
+      <button class="nav-btn" data-view="upload">📸 Upload Photo</button>
+      <button class="nav-btn" data-view="camera">🎥 Live Camera (3D)</button>
+      <button class="nav-btn" data-view="collection">👕 Clothing Collection</button>
+      <button class="nav-btn" data-view="recommendations">✨ AI Recommendations</button>
+      <button class="nav-btn" data-view="wardrobe">🧺 My Wardrobe</button>
+      <button class="nav-btn" data-view="saved">🖼️ Saved Outfits</button>
+      <button class="nav-btn" data-view="profile">👤 User Profile</button>
+
+      <div class="sidebar-spacer"></div>
+
+      <div id="sidebar-user-chip" class="pill-subtle" style="justify-content: center; margin-bottom: 6px;">Signed in</div>
+      <button id="btn-logout" class="btn btn-danger" type="button">Logout</button>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-menu-toggle" class="menu-toggle" type="button" aria-label="Open Navigation">☰</button>
+          <div id="topbar-title" class="topbar-title">Fashion Studio Dashboard</div>
+        </div>
+        <div class="topbar-pills">
+          <span id="topbar-photo-pill" class="pill-subtle">Photo: None</span>
+          <span id="topbar-ai-pill" class="pill-accent">AI Pose Ready</span>
+        </div>
+      </header>
+
+      <main class="view-host">
+
+        <!-- VIEW: DASHBOARD HOME -->
+        <section id="view-dashboard" class="view-pane stack-md">
+          <div class="hero-card">
+            <h2 id="dash-welcome" class="hero-title" style="font-size: 1.65rem;">Welcome back!</h2>
+            <p class="hero-subtitle">
+              Upload a photo or launch your mobile/laptop camera, detect AI body landmarks, try on 3D Shirts, T-Shirts &amp; Jackets, and generate AI outfit pairings anywhere online.
+            </p>
+            <div class="toolbar">
+              <button class="btn btn-primary" data-nav="upload">Start: Upload Photo</button>
+              <button class="btn btn-pink" data-nav="tryon">Open 3D Try-On Studio</button>
+              <button class="btn btn-secondary" data-nav="camera">Open Live 3D Camera</button>
+              <button class="btn btn-secondary" data-nav="recommendations">AI Recommendations</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><div id="kpi-garments" class="kpi-value">0</div><div><strong>Clothing Catalog</strong></div><div class="muted">Shirts, Tees, Jackets &amp; Trousers</div></div>
+            <div class="kpi-card"><div id="kpi-favs" class="kpi-value">0</div><div><strong>Favorites</strong></div><div class="muted">Starred wardrobe picks</div></div>
+            <div class="kpi-card"><div id="kpi-saved" class="kpi-value">0</div><div><strong>Saved AR Looks</strong></div><div class="muted">Before &amp; After snapshots</div></div>
+            <div class="kpi-card"><div id="kpi-combos" class="kpi-value">0</div><div><strong>Saved Combos</strong></div><div class="muted">Multi-piece outfit pairs</div></div>
+          </div>
+
+          <div class="card-panel stack-md">
+            <h3>Studio Modules</h3>
+            <div class="modules-grid">
+              <div class="module-tile" data-nav="tryon"><strong>🧥 Virtual Try-On</strong><span class="muted">3D cloth mesh fitting over body landmarks</span></div>
+              <div class="module-tile" data-nav="upload"><strong>📸 Upload Photo</strong><span class="muted">JPG/PNG upload, drag crop &amp; resize</span></div>
+              <div class="module-tile" data-nav="camera"><strong>🎥 Live Camera</strong><span class="muted">Front/rear webcam 3D AR mirror</span></div>
+              <div class="module-tile" data-nav="collection"><strong>👕 Clothing Collection</strong><span class="muted">Browse styles, colors &amp; categories</span></div>
+              <div class="module-tile" data-nav="recommendations"><strong>✨ AI Recommendations</strong><span class="muted">HSV color harmony &amp; occasion tips</span></div>
+              <div class="module-tile" data-nav="wardrobe"><strong>🧺 My Wardrobe</strong><span class="muted">Add custom PNG clothes &amp; save combos</span></div>
+              <div class="module-tile" data-nav="saved"><strong>🖼️ Saved Outfits</strong><span class="muted">Before/After viewer &amp; A vs B compare</span></div>
+              <div class="module-tile" data-nav="profile"><strong>👤 User Profile</strong><span class="muted">Preferences, body dimensions &amp; logout</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: UPLOAD PHOTO -->
+        <section id="view-upload" class="view-pane hidden">
+          <div class="studio-split">
+            <div class="card-panel stack-md">
+              <div class="toolbar">
+                <label class="btn btn-primary" for="photo-file-input">Choose Photo (JPG / PNG)</label>
+                <input id="photo-file-input" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" class="hidden" />
+                <button id="btn-load-sample" class="btn btn-secondary" type="button">Load Studio Sample Portrait</button>
+                <button id="btn-send-to-tryon" class="btn btn-pink" type="button">Detect Landmarks &amp; Try On →</button>
+              </div>
+              <div id="upload-status" class="banner info">Upload a JPG/PNG photo from your phone or computer, or load the bundled Studio Sample Portrait. Drag on the image to draw a crop region.</div>
+              <div id="upload-dropzone" class="preview-stage" style="min-height: 430px;">
+                <canvas id="upload-canvas" width="600" height="460"></canvas>
+              </div>
+              <div id="upload-meta" class="muted">Resolution: —</div>
+            </div>
+
+            <div class="card-panel stack-md">
+              <h3>Crop &amp; Resize Controls</h3>
+              <div class="row-2">
+                <div class="field-group"><label>Crop X (px)</label><input id="crop-x" class="input" type="number" min="0" value="0" /></div>
+                <div class="field-group"><label>Crop Y (px)</label><input id="crop-y" class="input" type="number" min="0" value="0" /></div>
+              </div>
+              <div class="row-2">
+                <div class="field-group"><label>Crop Width</label><input id="crop-w" class="input" type="number" min="32" value="500" /></div>
+                <div class="field-group"><label>Crop Height</label><input id="crop-h" class="input" type="number" min="32" value="650" /></div>
+              </div>
+              <button id="btn-apply-crop" class="btn btn-secondary" type="button">Apply Crop Region</button>
+
+              <div class="row-2">
+                <div class="field-group"><label>Resize Width</label><input id="resize-w" class="input" type="number" min="64" max="2400" value="640" /></div>
+                <div class="field-group"><label>Resize Height</label><input id="resize-h" class="input" type="number" min="64" max="2400" value="860" /></div>
+              </div>
+              <button id="btn-apply-resize" class="btn btn-secondary" type="button">Apply Resize Dimensions</button>
+              <button id="btn-auto-norm" class="btn btn-secondary" type="button">Auto-Normalize (Max 900px)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: VIRTUAL TRY-ON -->
+        <section id="view-tryon" class="view-pane hidden">
+          <div class="studio-split">
+            <div class="card-panel stack-sm">
+              <div class="toolbar">
+                <button class="btn btn-secondary" data-nav="upload">Upload / Replace Photo</button>
+                <button id="btn-detect-pose" class="btn btn-primary" type="button">Detect Body Landmarks</button>
+                <label class="check-label"><input id="chk-landmarks" type="checkbox" checked /> Show AI Landmarks</label>
+                <label class="check-label"><input id="chk-3d-mesh" type="checkbox" checked /> 3D Cloth Mesh</label>
+                <button id="btn-toggle-3d-viewer" class="btn btn-chip" type="button">3D Model Viewer</button>
+                <button id="btn-pin-a" class="btn btn-secondary" type="button">Pin Outfit A</button>
+                <button id="btn-compare-ab" class="btn btn-chip" type="button">Compare A vs B</button>
+                <button id="btn-before-after" class="btn btn-chip" type="button">Before / After</button>
+                <button id="btn-save-tryon" class="btn btn-pink" type="button">Save Outfit (PNG + Storage)</button>
+              </div>
+
+              <div class="telemetry-bar">
+                <span id="tryon-engine-badge" class="pill-accent">AI POSE</span>
+                <span id="tryon-telemetry">Upload a photo or load Sample Portrait to start 3D AR Try-On.</span>
+              </div>
+
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch;">
+                <div class="preview-stage" style="flex: 1 1 380px; min-height: 440px;">
+                  <canvas id="tryon-canvas" width="600" height="520"></canvas>
+                </div>
+                <div id="tryon-3d-panel" class="subpanel stack-sm hidden" style="width: 265px; flex-shrink: 0;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="font-size:0.86rem;">3D Garment Mesh</strong>
+                    <button id="btn-tryon-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                  </div>
+                  <div class="preview-stage" style="min-height: 250px;">
+                    <canvas id="tryon-3d-canvas" width="240" height="250"></canvas>
+                  </div>
+                  <div class="muted">Drag with finger or mouse to spin 360° • Syncs with body Yaw &amp; Tilt</div>
+                </div>
+              </div>
+
+              <div id="tryon-details" class="muted">Landmarks: Waiting for photo...</div>
+              <div class="toolbar">
+                <div class="slider-row" style="width: 220px;"><span>Zoom</span><input id="tryon-zoom" type="range" min="0.5" max="2.0" step="0.05" value="1.0" /></div>
+                <button id="btn-reset-zoom" class="btn btn-secondary btn-sm" type="button">Reset Zoom</button>
+                <button id="btn-download-png" class="btn btn-secondary btn-sm" type="button">Download PNG</button>
+                <span id="tryon-status" class="muted"></span>
+              </div>
+            </div>
+
+            <div class="card-panel stack-sm">
+              <h3>Outfit Selection Panel</h3>
+              <div id="tryon-active-garment" class="pill-subtle">Active: None</div>
+              <div class="toolbar">
+                <button class="btn-chip active" data-tryon-cat="ALL">All</button>
+                <button class="btn-chip" data-tryon-cat="TSHIRT">T-Shirts</button>
+                <button class="btn-chip" data-tryon-cat="SHIRT">Shirts</button>
+                <button class="btn-chip" data-tryon-cat="JACKET">Jackets</button>
+              </div>
+              <div id="tryon-garment-grid" class="garment-grid" style="max-height: 330px; overflow-y: auto; padding-right: 4px;"></div>
+
+              <div class="subpanel stack-sm">
+                <strong style="font-size: 0.85rem;">3D AR Fit &amp; Volume Controls</strong>
+                <div class="slider-row"><span>Width Scale</span><input id="adj-scale" type="range" min="0.75" max="1.35" step="0.01" value="1.00" /></div>
+                <div class="slider-row"><span>3D Curve Depth</span><input id="adj-depth" type="range" min="0.2" max="1.6" step="0.05" value="1.05" /></div>
+                <div class="slider-row"><span>Vertical Shift</span><input id="adj-offy" type="range" min="-0.25" max="0.25" step="0.01" value="0.00" /></div>
+                <div class="slider-row"><span>Horizontal Shift</span><input id="adj-offx" type="range" min="-0.25" max="0.25" step="0.01" value="0.00" /></div>
+                <div class="slider-row"><span>Tilt Angle</span><input id="adj-tilt" type="range" min="-20" max="20" step="0.5" value="0" /></div>
+                <div class="slider-row"><span>Opacity</span><input id="adj-opacity" type="range" min="0.55" max="1.0" step="0.02" value="1.00" /></div>
+                <button id="btn-reset-fit" class="btn btn-secondary btn-sm" type="button">Reset Fit &amp; Clear Garment</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: LIVE CAMERA -->
+        <section id="view-camera" class="view-pane hidden">
+          <div class="card-panel stack-md">
+            <div class="toolbar">
+              <strong style="font-size: 1.05rem;">Live 3D AR Camera (Mobile &amp; Desktop)</strong>
+              <select id="cam-facing" style="width: auto;">
+                <option value="user">Front Camera (Selfie)</option>
+                <option value="environment">Rear Camera</option>
+              </select>
+              <button id="btn-cam-start" class="btn btn-primary" type="button">Start Camera</button>
+              <button id="btn-cam-stop" class="btn btn-danger" type="button">Stop Camera</button>
+              <button id="btn-cam-capture" class="btn btn-pink" type="button">Capture → Try-On Studio</button>
+            </div>
+
+            <div class="telemetry-bar">
+              <select id="cam-garment" style="width: 220px;"></select>
+              <label class="check-label"><input id="cam-chk-ar" type="checkbox" checked /> Live AR Try-On</label>
+              <label class="check-label"><input id="cam-chk-3d" type="checkbox" checked /> 3D Cloth Mesh</label>
+              <label class="check-label"><input id="cam-chk-pose" type="checkbox" checked /> Pose Skeleton</label>
+              <label class="check-label"><input id="cam-chk-mirror" type="checkbox" checked /> Mirror</label>
+            </div>
+
+            <div id="cam-status" class="banner info">Click "Start Camera" to launch real-time 3D Try-On using your phone or laptop camera (requires camera permission over HTTPS).</div>
+
+            <div class="camera-split">
+              <div class="preview-stage" style="min-height: 400px;">
+                <video id="cam-video" playsinline autoplay muted class="hidden"></video>
+                <canvas id="cam-canvas" width="640" height="480"></canvas>
+              </div>
+              <div class="stack-sm">
+                <div class="subpanel stack-sm">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="font-size:0.86rem;">Live 3D Garment Mesh</strong>
+                    <button id="btn-cam-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                  </div>
+                  <div class="preview-stage" style="min-height: 240px;">
+                    <canvas id="cam-3d-canvas" width="240" height="240"></canvas>
+                  </div>
+                  <div class="muted">Syncs with your body Yaw &amp; Tilt or drag 360°</div>
+                </div>
+                <div class="subpanel stack-sm">
+                  <strong style="font-size: 0.85rem;">Live 3D Fit Tuning</strong>
+                  <div class="slider-row"><span>3D Depth</span><input id="cam-depth" type="range" min="0.2" max="1.6" step="0.05" value="1.10" /></div>
+                  <div class="slider-row"><span>Width Scale</span><input id="cam-scale" type="range" min="0.80" max="1.30" step="0.01" value="1.00" /></div>
+                </div>
+              </div>
+            </div>
+            <div id="cam-telemetry" class="muted">Live 3D Telemetry: Ready</div>
+          </div>
+        </section>
+
+        <!-- VIEW: CLOTHING COLLECTION -->
+        <section id="view-collection" class="view-pane hidden">
+          <div class="card-panel stack-md">
+            <div class="toolbar">
+              <h3 style="margin-right: auto;">FitMirror Clothing Collection</h3>
+              <input id="col-search" class="input" type="search" placeholder="Search by name, color, style, occasion..." style="max-width: 300px;" />
+            </div>
+            <div class="toolbar">
+              <button class="btn-chip active" data-col-cat="ALL">All</button>
+              <button class="btn-chip" data-col-cat="FAVORITES">★ Favorites</button>
+              <button class="btn-chip" data-col-cat="TSHIRT">T-Shirts</button>
+              <button class="btn-chip" data-col-cat="SHIRT">Shirts</button>
+              <button class="btn-chip" data-col-cat="JACKET">Jackets</button>
+              <button class="btn-chip" data-col-cat="TROUSERS">Trousers</button>
+            </div>
+            <div id="col-grid" class="garment-grid-lg"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: AI OUTFIT RECOMMENDATIONS -->
+        <section id="view-recommendations" class="view-pane hidden">
+          <div class="card-panel stack-md">
+            <div>
+              <h3>AI Outfit Recommendation Engine</h3>
+              <p class="muted">HSV color-wheel harmony + occasion scoring + detected body-build silhouette fit.</p>
+            </div>
+            <div class="telemetry-bar">
+              <label>Occasion:
+                <select id="rec-occasion" style="width:auto;">
+                  <option>Casual</option>
+                  <option>Formal</option>
+                  <option>Party</option>
+                </select>
+              </label>
+              <label>Color:
+                <select id="rec-color" style="width:auto;">
+                  <option>Any</option><option>Black</option><option>Navy</option><option>Lavender</option>
+                  <option>White</option><option>Crimson</option><option>Sky Blue</option><option>Plum</option>
+                  <option>Charcoal</option><option>Indigo</option><option>Burgundy</option>
+                </select>
+              </label>
+              <label>Style:
+                <select id="rec-style" style="width:auto;">
+                  <option>Any</option><option>Streetwear</option><option>Smart Casual</option><option>Minimalist</option>
+                  <option>Executive</option><option>Evening</option><option>Urban</option><option>Classic</option><option>Sporty</option>
+                </select>
+              </label>
+              <label class="check-label"><input id="rec-use-body" type="checkbox" checked /> Use Body Build</label>
+              <button id="btn-gen-recs" class="btn btn-primary" type="button">Generate AI Recommendations</button>
+            </div>
+            <div id="rec-status" class="banner info">Click Generate AI Recommendations to score outfit combinations.</div>
+            <div id="rec-list" class="stack-sm"></div>
+          </div>
+        </section>
+
+        <!-- VIEW: MY WARDROBE -->
+        <section id="view-wardrobe" class="view-pane hidden">
+          <div class="studio-split">
+            <div class="card-panel stack-md">
+              <div class="toolbar">
+                <h3 style="margin-right:auto;">My Virtual Wardrobe</h3>
+                <input id="war-search" class="input" type="search" placeholder="Search wardrobe..." style="max-width: 240px;" />
+              </div>
+              <div class="toolbar">
+                <button class="btn-chip active" data-war-cat="ALL">All</button>
+                <button class="btn-chip" data-war-cat="FAVORITES">★ Favorites</button>
+                <button class="btn-chip" data-war-cat="TSHIRT">T-Shirts</button>
+                <button class="btn-chip" data-war-cat="SHIRT">Shirts</button>
+                <button class="btn-chip" data-war-cat="JACKET">Jackets</button>
+                <button class="btn-chip" data-war-cat="TROUSERS">Trousers</button>
+              </div>
+              <div id="war-status" class="banner info hidden"></div>
+              <div id="war-grid" class="garment-grid-lg"></div>
+            </div>
+
+            <div class="stack-md">
+              <form id="custom-clothing-form" class="card-panel stack-sm">
+                <h3>Add Custom Clothing (PNG)</h3>
+                <input id="cust-name" class="input" type="text" placeholder="Garment Name (e.g. Mint Tee)" required />
+                <div class="row-2">
+                  <select id="cust-type">
+                    <option value="TSHIRT">T-Shirt</option>
+                    <option value="SHIRT">Shirt</option>
+                    <option value="JACKET">Jacket</option>
+                    <option value="TROUSERS">Trousers</option>
+                  </select>
+                  <select id="cust-occasion">
+                    <option>Casual</option><option>Formal</option><option>Party</option>
+                  </select>
+                </div>
+                <div class="row-2">
+                  <input id="cust-color" class="input" type="text" placeholder="Color Name" value="Emerald" required />
+                  <input id="cust-hex" class="input" type="color" value="#10B981" style="height: 40px; padding: 3px;" />
+                </div>
+                <input id="cust-file" class="input" type="file" accept="image/png,image/jpeg" required />
+                <button class="btn btn-primary" type="submit">Add to Wardrobe</button>
+              </form>
+
+              <form id="combo-form" class="card-panel stack-sm">
+                <h3>Save Outfit Combination</h3>
+                <input id="combo-name" class="input" type="text" placeholder="Combination Name (e.g. Campus Look)" />
+                <select id="combo-top"></select>
+                <select id="combo-bottom"></select>
+                <select id="combo-outer"></select>
+                <button class="btn btn-pink" type="submit">Save Combination</button>
+                <div id="combo-list" class="stack-sm"></div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: SAVED OUTFITS -->
+        <section id="view-saved" class="view-pane hidden">
+          <div class="studio-split" style="grid-template-columns: 340px minmax(0, 1fr);">
+            <div class="card-panel stack-sm">
+              <h3>Saved Outfits</h3>
+              <div id="saved-list" class="saved-list"></div>
+            </div>
+
+            <div class="card-panel stack-md">
+              <h3>Before / After &amp; Dual Outfit Comparison</h3>
+              <div class="toolbar">
+                <select id="cmp-a" style="max-width: 210px;"></select>
+                <span class="muted">vs</span>
+                <select id="cmp-b" style="max-width: 210px;"></select>
+                <button id="btn-compare-saved" class="btn btn-primary" type="button">Compare Two Outfits</button>
+              </div>
+              <div id="saved-status" class="banner info">Select a saved look on the left to view Before &amp; After, or compare any two saved outfits.</div>
+              <div class="compare-grid">
+                <div class="compare-box">
+                  <div id="cmp-left-title" style="font-weight:700; margin-bottom:8px;">Before (Original)</div>
+                  <img id="cmp-left-img" alt="Before comparison" />
+                </div>
+                <div class="compare-box">
+                  <div id="cmp-right-title" style="font-weight:700; margin-bottom:8px;">After (AR Try-On)</div>
+                  <img id="cmp-right-img" alt="After comparison" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: USER PROFILE -->
+        <section id="view-profile" class="view-pane hidden">
+          <div class="card-panel stack-md" style="max-width: 680px;">
+            <h3>User Profile &amp; Fit Summary</h3>
+            <div id="profile-info" class="subpanel stack-sm"></div>
+            <div class="row-2">
+              <div class="field-group">
+                <label>Preferred Style</label>
+                <select id="prof-style">
+                  <option>Casual</option><option>Smart Casual</option><option>Formal</option>
+                  <option>Streetwear</option><option>Minimalist</option><option>Evening</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label>Favorite Color</label>
+                <select id="prof-color">
+                  <option>Navy</option><option>Black</option><option>Lavender</option>
+                  <option>White</option><option>Crimson</option><option>Indigo</option><option>Plum</option>
+                </select>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="btn-save-profile" class="btn btn-primary" type="button">Save Preferences</button>
+              <button id="btn-profile-logout" class="btn btn-danger" type="button">Sign Out</button>
+            </div>
+            <div id="prof-status" class="banner info hidden"></div>
+            <div id="prof-body-summary" class="muted"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
