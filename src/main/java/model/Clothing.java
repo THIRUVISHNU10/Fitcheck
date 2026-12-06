@@ -125,6 +125,13 @@ public abstract class Clothing implements RenderableGarment {
         return imagePath;
     }
 
+    public String getBackImagePath() {
+        if (imagePath == null || !imagePath.endsWith(".png")) {
+            return imagePath;
+        }
+        return imagePath.substring(0, imagePath.length() - 4) + "_back.png";
+    }
+
     public void setImagePath(String imagePath) {
         this.imagePath = imagePath;
     }

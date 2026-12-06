@@ -191,29 +191,46 @@ public class DatabaseManager {
             }
         }
 
-        // Seed curated clothing collection if catalog is empty.
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM clothing")) {
-            if (rs.next() && rs.getInt(1) == 0) {
-                insertCatalogSeed(conn, "Obsidian Black Crew Tee", "TSHIRT", "Black", "#18181B", "Streetwear", "Casual", "/clothing/tshirt_obsidian_crew.png", 0.11, 0.53, 1.00, "Crew Neck", true);
-                insertCatalogSeed(conn, "Soft Lavender Essential Tee", "TSHIRT", "Lavender", "#A78BFA", "Minimalist", "Casual", "/clothing/tshirt_lavender_oversize.png", 0.11, 0.54, 1.04, "Relaxed Crew", true);
-                insertCatalogSeed(conn, "Crimson Pulse Athletic Tee", "TSHIRT", "Crimson", "#E11D48", "Sporty", "Party", "/clothing/tshirt_crimson_sport.png", 0.11, 0.52, 0.98, "V-Neck", false);
-                insertCatalogSeed(conn, "Ivory Studio Knit Tee", "TSHIRT", "White", "#F8FAFC", "Classic", "Casual", "/clothing/tshirt_ivory_minimal.png", 0.11, 0.53, 1.00, "Crew Neck", false);
+        // Ensure all built-in curated catalog garments exist (idempotent for existing DBs).
+        insertSeedIfMissing(conn, "Obsidian Black Crew Tee", "TSHIRT", "Black", "#18181B", "Streetwear", "Casual", "/clothing/tshirt_obsidian_crew.png", 0.11, 0.53, 1.00, "Crew Neck", true);
+        insertSeedIfMissing(conn, "Soft Lavender Essential Tee", "TSHIRT", "Lavender", "#A78BFA", "Minimalist", "Casual", "/clothing/tshirt_lavender_oversize.png", 0.11, 0.54, 1.04, "Relaxed Crew", true);
+        insertSeedIfMissing(conn, "Crimson Pulse Athletic Tee", "TSHIRT", "Crimson", "#E11D48", "Sporty", "Party", "/clothing/tshirt_crimson_sport.png", 0.11, 0.52, 0.98, "V-Neck", false);
+        insertSeedIfMissing(conn, "Ivory Studio Knit Tee", "TSHIRT", "White", "#F8FAFC", "Classic", "Casual", "/clothing/tshirt_ivory_minimal.png", 0.11, 0.53, 1.00, "Crew Neck", false);
+        insertSeedIfMissing(conn, "Sage Relaxed Polo Tee", "TSHIRT", "Sage", "#6B9080", "Smart Casual", "Casual", "/clothing/tshirt_sage_relaxed.png", 0.11, 0.53, 1.02, "Polo Collar", false);
+        insertSeedIfMissing(conn, "Breton Navy Striped Tee", "TSHIRT", "Navy Stripe", "#1E3A8A", "Classic", "Casual", "/clothing/tshirt_navy_stripe.png", 0.11, 0.53, 1.00, "Crew Neck", true);
 
-                insertCatalogSeed(conn, "Midnight Navy Oxford Shirt", "SHIRT", "Navy", "#1E3A8A", "Smart Casual", "Formal", "/clothing/shirt_navy_oxford.png", 0.12, 0.52, 1.02, "Button-Down Collar", true);
-                insertCatalogSeed(conn, "Sky Mist Linen Shirt", "SHIRT", "Sky Blue", "#38BDF8", "Tailored", "Casual", "/clothing/shirt_sky_linen.png", 0.12, 0.52, 1.02, "Spread Collar", false);
-                insertCatalogSeed(conn, "Velvet Plum Evening Shirt", "SHIRT", "Plum", "#7E22CE", "Evening", "Party", "/clothing/shirt_plum_party.png", 0.12, 0.52, 1.01, "Mandarin Collar", false);
+        insertSeedIfMissing(conn, "Midnight Navy Oxford Shirt", "SHIRT", "Navy", "#1E3A8A", "Smart Casual", "Formal", "/clothing/shirt_navy_oxford.png", 0.12, 0.52, 1.02, "Button-Down Collar", true);
+        insertSeedIfMissing(conn, "Sky Mist Linen Shirt", "SHIRT", "Sky Blue", "#38BDF8", "Tailored", "Casual", "/clothing/shirt_sky_linen.png", 0.12, 0.52, 1.02, "Spread Collar", false);
+        insertSeedIfMissing(conn, "Velvet Plum Evening Shirt", "SHIRT", "Plum", "#7E22CE", "Evening", "Party", "/clothing/shirt_plum_party.png", 0.12, 0.52, 1.01, "Mandarin Collar", false);
+        insertSeedIfMissing(conn, "Crisp White Poplin Dress Shirt", "SHIRT", "White", "#F8FAFC", "Executive", "Formal", "/clothing/shirt_white_poplin.png", 0.12, 0.52, 1.02, "Spread Collar", true);
+        insertSeedIfMissing(conn, "Crimson Tartan Flannel Shirt", "SHIRT", "Crimson Plaid", "#B91C1C", "Streetwear", "Casual", "/clothing/shirt_flannel_check.png", 0.12, 0.52, 1.04, "Button-Down Collar", false);
+        insertSeedIfMissing(conn, "Olive Twill Utility Overshirt", "SHIRT", "Olive", "#556B4A", "Urban", "Casual", "/clothing/shirt_olive_overshirt.png", 0.12, 0.52, 1.06, "Twin Pocket", false);
 
-                insertCatalogSeed(conn, "Tailored Charcoal Blazer", "JACKET", "Charcoal", "#334155", "Executive", "Formal", "/clothing/jacket_charcoal_blazer.png", 0.11, 0.54, 1.04, "Structured Blazer", true);
-                insertCatalogSeed(conn, "Indigo Heritage Denim Jacket", "JACKET", "Indigo", "#3730A3", "Urban", "Casual", "/clothing/jacket_denim_indigo.png", 0.11, 0.55, 1.05, "Trucker Jacket", false);
-                insertCatalogSeed(conn, "Rose-Burgundy Satin Bomber", "JACKET", "Burgundy", "#9D174D", "Trendy", "Party", "/clothing/jacket_burgundy_bomber.png", 0.11, 0.56, 1.06, "Bomber Jacket", false);
+        insertSeedIfMissing(conn, "Tailored Charcoal Blazer", "JACKET", "Charcoal", "#334155", "Executive", "Formal", "/clothing/jacket_charcoal_blazer.png", 0.11, 0.54, 1.04, "Structured Blazer", true);
+        insertSeedIfMissing(conn, "Indigo Heritage Denim Jacket", "JACKET", "Indigo", "#3730A3", "Urban", "Casual", "/clothing/jacket_denim_indigo.png", 0.11, 0.55, 1.05, "Trucker Jacket", false);
+        insertSeedIfMissing(conn, "Rose-Burgundy Satin Bomber", "JACKET", "Burgundy", "#9D174D", "Trendy", "Party", "/clothing/jacket_burgundy_bomber.png", 0.11, 0.56, 1.06, "Bomber Jacket", false);
+        insertSeedIfMissing(conn, "Matte Black Leather Jacket", "JACKET", "Black", "#1F2937", "Evening", "Party", "/clothing/jacket_black_leather.png", 0.11, 0.55, 1.05, "Biker Jacket", true);
 
-                insertCatalogSeed(conn, "Slate Charcoal Tailored Chinos", "TROUSERS", "Charcoal", "#334155", "Smart Casual", "Formal", "/clothing/trouser_charcoal_chino.png", 0.05, 0.80, 1.00, "Tailored Slim", false);
-                insertCatalogSeed(conn, "Deep Indigo Selvedge Jeans", "TROUSERS", "Indigo", "#1E3A8A", "Urban", "Casual", "/clothing/trouser_indigo_denim.png", 0.05, 0.80, 1.00, "Straight Fit", true);
-                insertCatalogSeed(conn, "Sand Beige Pleated Trousers", "TROUSERS", "Beige", "#D6C5A9", "Classic", "Formal", "/clothing/trouser_beige_tailored.png", 0.05, 0.80, 1.00, "Relaxed Pleated", false);
-                insertCatalogSeed(conn, "Jet Black Evening Trousers", "TROUSERS", "Black", "#111827", "Evening", "Party", "/clothing/trouser_black_slim.png", 0.05, 0.80, 1.00, "Slim Tapered", false);
+        insertSeedIfMissing(conn, "Slate Charcoal Tailored Chinos", "TROUSERS", "Charcoal", "#334155", "Smart Casual", "Formal", "/clothing/trouser_charcoal_chino.png", 0.05, 0.80, 1.00, "Tailored Slim", false);
+        insertSeedIfMissing(conn, "Deep Indigo Selvedge Jeans", "TROUSERS", "Indigo", "#1E3A8A", "Urban", "Casual", "/clothing/trouser_indigo_denim.png", 0.05, 0.80, 1.00, "Straight Fit", true);
+        insertSeedIfMissing(conn, "Sand Beige Pleated Trousers", "TROUSERS", "Beige", "#D6C5A9", "Classic", "Formal", "/clothing/trouser_beige_tailored.png", 0.05, 0.80, 1.00, "Relaxed Pleated", false);
+        insertSeedIfMissing(conn, "Jet Black Evening Trousers", "TROUSERS", "Black", "#111827", "Evening", "Party", "/clothing/trouser_black_slim.png", 0.05, 0.80, 1.00, "Slim Tapered", false);
+    }
+
+    private void insertSeedIfMissing(Connection conn, String name, String type, String colorName, String colorHex,
+                                     String style, String occasion, String imagePath,
+                                     double collarRatio, double shoulderSpanRatio, double fitMultiplier,
+                                     String extraAttr, boolean favorite) throws SQLException {
+        try (PreparedStatement chk = conn.prepareStatement("SELECT 1 FROM clothing WHERE image_path = ? AND is_resource = 1 LIMIT 1")) {
+            chk.setString(1, imagePath);
+            try (ResultSet rs = chk.executeQuery()) {
+                if (rs.next()) {
+                    return;
+                }
             }
         }
+        insertCatalogSeed(conn, name, type, colorName, colorHex, style, occasion, imagePath,
+                collarRatio, shoulderSpanRatio, fitMultiplier, extraAttr, favorite);
     }
 
     private void insertCatalogSeed(Connection conn, String name, String type, String colorName, String colorHex,

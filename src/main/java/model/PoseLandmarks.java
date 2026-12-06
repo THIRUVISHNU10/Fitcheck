@@ -84,6 +84,7 @@ public class PoseLandmarks {
     private final double shoulderAngleDeg;
     private final double bodyYawDeg;
     private final double bodyPitchDeg;
+    private final boolean backFacing;
     private final double overallConfidence;
     private final boolean hipsEstimated;
     private final String detectionMethod;
@@ -173,6 +174,10 @@ public class PoseLandmarks {
         double neckRatio = Math.abs(shoulderMid.getY() - neckPosition.getY()) / Math.max(20.0, this.shoulderWidthPx);
         double rawPitch = (0.18 - neckRatio) * 75.0;
         this.bodyPitchDeg = Math.max(-18.0, Math.min(18.0, rawPitch));
+
+        // Detect back-facing posture when facial keypoints are occluded while shoulders remain confident.
+        double noseConf = nose != null ? nose.getConfidence() : 0.0;
+        this.backFacing = noseConf < 0.22 && leftShoulder.getConfidence() >= 0.35 && rightShoulder.getConfidence() >= 0.35;
 
         this.overallConfidence = (leftShoulder.getConfidence() + rightShoulder.getConfidence()
                 + leftHip.getConfidence() + rightHip.getConfidence() + neckPosition.getConfidence()) / 5.0;
@@ -319,6 +324,10 @@ public class PoseLandmarks {
 
     public double getBodyPitchDeg() {
         return bodyPitchDeg;
+    }
+
+    public boolean isBackFacing() {
+        return backFacing;
     }
 
     public double getOverallConfidence() {

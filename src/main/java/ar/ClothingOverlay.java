@@ -44,7 +44,9 @@ public class ClothingOverlay implements OverlayRenderer {
         FitAdjustments adj = adjustments != null ? adjustments : FitAdjustments.defaults(false);
 
         if (garment != null && garment.isUpperBodyGarment() && landmarks != null) {
-            Mat garmentMat = getOrLoadGarmentMat(garment);
+            boolean useBack = adj.getViewSide() == ViewSide.BACK
+                    || (adj.getViewSide() == ViewSide.AUTO && landmarks.isBackFacing());
+            Mat garmentMat = getOrLoadGarmentMat(garment, useBack);
             if (garmentMat != null && !garmentMat.empty()) {
                 if (adj.isMode3D()) {
                     apply3DClothMeshToCanvas(canvas, landmarks, garment, garmentMat, adj);
@@ -60,15 +62,23 @@ public class ClothingOverlay implements OverlayRenderer {
         return canvas;
     }
 
-    private Mat getOrLoadGarmentMat(Clothing garment) throws ImageValidationException {
-        String cacheKey = garment.isResourceAsset() + "::" + garment.getImagePath();
+    private Mat getOrLoadGarmentMat(Clothing garment, boolean useBack) throws ImageValidationException {
+        String path = useBack ? garment.getBackImagePath() : garment.getImagePath();
+        String cacheKey = garment.isResourceAsset() + "::" + path;
         Mat cached = garmentCache.get(cacheKey);
         if (cached != null && !cached.empty()) {
             return cached;
         }
-        Mat loaded = imageProcessor.loadGarmentWithAlpha(garment.getImagePath(), garment.isResourceAsset());
-        garmentCache.put(cacheKey, loaded);
-        return loaded;
+        try {
+            Mat loaded = imageProcessor.loadGarmentWithAlpha(path, garment.isResourceAsset());
+            garmentCache.put(cacheKey, loaded);
+            return loaded;
+        } catch (ImageValidationException missingBack) {
+            if (useBack) {
+                return getOrLoadGarmentMat(garment, false);
+            }
+            throw missingBack;
+        }
     }
 
     /**
@@ -105,14 +115,15 @@ public class ClothingOverlay implements OverlayRenderer {
             Imgproc.resize(rawGarmentBgra, scaledGarment, new Size(scaledW, scaledH), 0, 0,
                     scaledW < rawGarmentBgra.cols() ? Imgproc.INTER_AREA : Imgproc.INTER_LINEAR);
 
-            // Step 1 & 2: Cylindrical 3D chest curve + sleeve articulation + 3D shading
+            // Step 1 & 2: Cylindrical 3D chest curve + full-range sleeve articulation + 3D shading (padded so lifted sleeves never clip)
             double depth = Math.max(0.2, Math.min(1.8, adj.getDepthIntensity()));
             double yawRad = Math.toRadians(landmarks.getBodyYawDeg());
             double leftArmDeltaDeg = computeSleeveBendDeg(landmarks, true);
             double rightArmDeltaDeg = computeSleeveBendDeg(landmarks, false);
+            int sleevePad = Math.max(24, (int) Math.round(scaledW * 0.35));
 
             applyCylindricalMeshAnd3DShading(scaledGarment, curvedGarment, collarRatio, spanRatio,
-                    yawRad, depth, leftArmDeltaDeg, rightArmDeltaDeg);
+                    yawRad, depth, leftArmDeltaDeg, rightArmDeltaDeg, sleevePad);
 
             // Step 3: 3D Perspective Homography onto detected torso quad
             LandmarkPoint[] imgShoulders = orderLeftRight(landmarks.getLeftShoulder(), landmarks.getRightShoulder());
@@ -157,14 +168,15 @@ public class ClothingOverlay implements OverlayRenderer {
             }
 
             double halfSpanW = scaledW * spanRatio * 0.5;
-            double topY = scaledH * collarRatio;
-            double botY = scaledH * 0.90;
+            double topY = scaledH * collarRatio + sleevePad;
+            double botY = scaledH * 0.90 + sleevePad;
+            double centerSrcX = scaledW * 0.5 + sleevePad;
 
             MatOfPoint2f srcPts = new MatOfPoint2f(
-                    new Point(scaledW * 0.5 - halfSpanW, topY),
-                    new Point(scaledW * 0.5 + halfSpanW, topY),
-                    new Point(scaledW * 0.5 + halfSpanW * 0.88, botY),
-                    new Point(scaledW * 0.5 - halfSpanW * 0.88, botY)
+                    new Point(centerSrcX - halfSpanW, topY),
+                    new Point(centerSrcX + halfSpanW, topY),
+                    new Point(centerSrcX + halfSpanW * 0.88, botY),
+                    new Point(centerSrcX - halfSpanW * 0.88, botY)
             );
             MatOfPoint2f dstPts = new MatOfPoint2f(dstTopL, dstTopR, rawBotR, rawBotL);
 
@@ -173,12 +185,14 @@ public class ClothingOverlay implements OverlayRenderer {
             dstPts.release();
 
             try {
-                // Transform outer garment corners to get exact clipped-free bounding box in canvas
+                int cW = curvedGarment.cols();
+                int cH = curvedGarment.rows();
+                // Transform padded garment corners to get exact clipped-free bounding box in canvas
                 MatOfPoint2f cornersIn = new MatOfPoint2f(
                         new Point(0, 0),
-                        new Point(scaledW, 0),
-                        new Point(scaledW, scaledH),
-                        new Point(0, scaledH)
+                        new Point(cW, 0),
+                        new Point(cW, cH),
+                        new Point(0, cH)
                 );
                 MatOfPoint2f cornersOut = new MatOfPoint2f();
                 Core.perspectiveTransform(cornersIn, cornersOut, homography);
@@ -227,65 +241,69 @@ public class ClothingOverlay implements OverlayRenderer {
     }
 
     private void applyCylindricalMeshAnd3DShading(Mat srcBgra, Mat dstBgra, double collarRatio, double spanRatio,
-                                                  double yawRad, double depth, double leftArmDeltaDeg, double rightArmDeltaDeg) {
-        int w = srcBgra.cols();
-        int h = srcBgra.rows();
+                                                  double yawRad, double depth, double leftArmDeltaDeg,
+                                                  double rightArmDeltaDeg, int pad) {
+        int sw = srcBgra.cols();
+        int sh = srcBgra.rows();
+        int w = sw + pad * 2;
+        int h = sh + pad * 2;
         Mat mapX = new Mat(h, w, CvType.CV_32FC1);
         Mat mapY = new Mat(h, w, CvType.CV_32FC1);
 
         float[] mx = new float[w * h];
         float[] my = new float[w * h];
 
-        double halfCore = Math.max(0.20, spanRatio * 0.56);
-        double leftPivotX = (0.5 - halfCore * 0.92) * w;
-        double rightPivotX = (0.5 + halfCore * 0.92) * w;
-        double shoulderPivotY = (collarRatio + 0.06) * h;
+        double halfCore = Math.max(0.20, spanRatio * 0.54);
+        double leftPivotX = (0.5 - halfCore * 0.92) * sw;
+        double rightPivotX = (0.5 + halfCore * 0.92) * sw;
+        double shoulderPivotY = (collarRatio + 0.06) * sh;
 
         double leftArmRad = Math.toRadians(leftArmDeltaDeg);
         double rightArmRad = Math.toRadians(rightArmDeltaDeg);
 
         for (int y = 0; y < h; y++) {
-            double v = (double) y / h;
+            double ly = y - pad;
+            double v = ly / sh;
             double chestWeight = Math.max(0.0, Math.sin(Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.78)) * Math.PI));
 
             for (int x = 0; x < w; x++) {
-                double u = (double) x / w;
+                double lx = x - pad;
+                double u = lx / sw;
                 int idx = y * w + x;
 
-                double sx = x;
-                double sy = y;
+                double sx = lx;
+                double sy = ly;
 
-                // Cylindrical 3D torso projection inside torso width
                 double du = u - 0.5;
-                if (Math.abs(du) <= halfCore) {
-                    double t = du / halfCore; // [-1, 1]
+                if (u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0 && Math.abs(du) <= halfCore) {
+                    double t = du / halfCore;
                     double cylArc = (2.0 / Math.PI) * Math.asin(Math.max(-0.99, Math.min(0.99, t)));
                     double blendedT = t * (1.0 - 0.42 * depth) + cylArc * (0.42 * depth);
-                    // Asymmetric yaw wrap shift
                     blendedT += Math.sin(yawRad) * 0.10 * (1.0 - t * t) * depth;
-                    sx = (0.5 + blendedT * halfCore) * w;
+                    sx = (0.5 + blendedT * halfCore) * sw;
 
-                    // Subtle 3D chest arch uplift toward center
                     double zBulge = Math.sqrt(Math.max(0.0, 1.0 - t * t));
-                    sy = y - zBulge * chestWeight * 0.028 * h * depth;
-                } else if (u < 0.5 - halfCore && Math.abs(leftArmDeltaDeg) > 1.0) {
-                    // Articulated image-left sleeve rotation smoothly feathered from shoulder joint
-                    double uWeight = Math.min(1.0, ((0.5 - halfCore) - u) / 0.26);
-                    double vWeight = Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.22));
-                    double ang = leftArmRad * uWeight * vWeight;
-                    double dx = x - leftPivotX;
-                    double dy = y - shoulderPivotY;
+                    sy = ly - zBulge * chestWeight * 0.028 * sh * depth;
+                } else if (u < 0.5 - halfCore) {
+                    double uWeight = Math.min(1.0, ((0.5 - halfCore) - u) / 0.18);
+                    double ang = leftArmRad * uWeight;
+                    double dx = lx - leftPivotX;
+                    double dy = ly - shoulderPivotY;
                     sx = leftPivotX + dx * Math.cos(ang) + dy * Math.sin(ang);
                     sy = shoulderPivotY - dx * Math.sin(ang) + dy * Math.cos(ang);
-                } else if (u > 0.5 + halfCore && Math.abs(rightArmDeltaDeg) > 1.0) {
-                    // Articulated image-right sleeve rotation smoothly feathered from shoulder joint
-                    double uWeight = Math.min(1.0, (u - (0.5 + halfCore)) / 0.26);
-                    double vWeight = Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.22));
-                    double ang = rightArmRad * uWeight * vWeight;
-                    double dx = x - rightPivotX;
-                    double dy = y - shoulderPivotY;
+                    if (sx > leftPivotX + 4.0) {
+                        sx = -10.0f;
+                    }
+                } else if (u > 0.5 + halfCore) {
+                    double uWeight = Math.min(1.0, (u - (0.5 + halfCore)) / 0.18);
+                    double ang = rightArmRad * uWeight;
+                    double dx = lx - rightPivotX;
+                    double dy = ly - shoulderPivotY;
                     sx = rightPivotX + dx * Math.cos(ang) + dy * Math.sin(ang);
                     sy = shoulderPivotY - dx * Math.sin(ang) + dy * Math.cos(ang);
+                    if (sx < rightPivotX - 4.0) {
+                        sx = -10.0f;
+                    }
                 }
 
                 mx[idx] = (float) sx;
@@ -309,9 +327,9 @@ public class ClothingOverlay implements OverlayRenderer {
         double lz = 0.957;
 
         for (int y = 0; y < h; y++) {
-            double v = (double) y / h;
-            double ny = (v - 0.36) * 0.34 * depth;
-            double hemDrop = v > 0.78 ? (1.0 - (v - 0.78) * 0.25 * depth) : 1.0;
+            double v = (double) (y - pad) / sh;
+            double ny = (Math.max(0.0, Math.min(1.0, v)) - 0.36) * 0.34 * depth;
+            double hemDrop = v > 0.78 ? (1.0 - Math.min(0.25, (v - 0.78) * 0.25) * depth) : 1.0;
 
             for (int x = 0; x < w; x++) {
                 int pIdx = (y * w + x) * 4;
@@ -319,7 +337,7 @@ public class ClothingOverlay implements OverlayRenderer {
                 if (a == 0) {
                     continue;
                 }
-                double u = (double) x / w;
+                double u = (double) (x - pad) / sw;
                 double t = Math.max(-1.0, Math.min(1.0, (u - 0.5) / Math.max(0.28, halfCore * 1.15)));
                 double nx = Math.max(-0.92, Math.min(0.92, t * 0.70 * depth - yawSin * 0.36));
                 double nz = Math.sqrt(Math.max(0.12, 1.0 - nx * nx - ny * ny));
@@ -341,17 +359,24 @@ public class ClothingOverlay implements OverlayRenderer {
         LandmarkPoint targetSh = imageLeftSide ? sh[0] : sh[1];
         boolean matchedAnatomicalLeft = (targetSh == pose.getLeftShoulder());
         LandmarkPoint elbow = matchedAnatomicalLeft ? pose.getLeftElbow() : pose.getRightElbow();
+        LandmarkPoint wrist = matchedAnatomicalLeft ? pose.getLeftWrist() : pose.getRightWrist();
 
-        if (elbow == null || elbow.getConfidence() < 0.28) {
+        if (elbow == null || elbow.getConfidence() < 0.18) {
             return 0.0;
         }
-        double dx = elbow.getX() - targetSh.getX();
-        double dy = elbow.getY() - targetSh.getY();
-        if (Math.hypot(dx, dy) < 16.0) {
+        double targetX = elbow.getX();
+        double targetY = elbow.getY();
+        if (wrist != null && wrist.getConfidence() >= 0.18) {
+            targetX = elbow.getX() * 0.65 + wrist.getX() * 0.35;
+            targetY = elbow.getY() * 0.65 + wrist.getY() * 0.35;
+        }
+
+        double dx = targetX - targetSh.getX();
+        double dy = targetY - targetSh.getY();
+        if (Math.hypot(dx, dy) < 14.0) {
             return 0.0;
         }
         double armAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
-        // Default garment PNG sleeve points ~108 deg (image-left) or ~72 deg (image-right)
         double defaultDeg = imageLeftSide ? 108.0 : 72.0;
         double delta = armAngleDeg - defaultDeg;
         while (delta > 180.0) {
@@ -360,7 +385,7 @@ public class ClothingOverlay implements OverlayRenderer {
         while (delta < -180.0) {
             delta += 360.0;
         }
-        return Math.max(-22.0, Math.min(22.0, delta * 0.65));
+        return Math.max(-125.0, Math.min(125.0, delta * 0.88));
     }
 
     private LandmarkPoint[] orderLeftRight(LandmarkPoint a, LandmarkPoint b) {
@@ -573,7 +598,7 @@ public class ClothingOverlay implements OverlayRenderer {
             Imgproc.resize(rightBgr, resizedRight, new Size(targetRightW, targetH));
 
             Mat combined = new Mat(targetH + headerH, targetLeftW + targetRightW + gap, CvType.CV_8UC3,
-                    new Scalar(32, 23, 15));
+                    new Scalar(251, 246, 244)); // Light slate #F4F6FB in BGR
 
             Mat leftRoi = new Mat(combined, new Rect(0, headerH, targetLeftW, targetH));
             Mat rightRoi = new Mat(combined, new Rect(targetLeftW + gap, headerH, targetRightW, targetH));
@@ -586,9 +611,9 @@ public class ClothingOverlay implements OverlayRenderer {
             }
 
             Imgproc.putText(combined, leftTitle, new Point(16, 29), Imgproc.FONT_HERSHEY_SIMPLEX,
-                    0.75, new Scalar(248, 250, 252), 2, Imgproc.LINE_AA);
+                    0.75, new Scalar(42, 23, 15), 2, Imgproc.LINE_AA);
             Imgproc.putText(combined, rightTitle, new Point(targetLeftW + gap + 16, 29), Imgproc.FONT_HERSHEY_SIMPLEX,
-                    0.75, new Scalar(246, 92, 139), 2, Imgproc.LINE_AA);
+                    0.75, new Scalar(153, 72, 236), 2, Imgproc.LINE_AA);
 
             return combined;
         } finally {

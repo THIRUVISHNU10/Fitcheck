@@ -2,6 +2,7 @@ package controller;
 
 import ar.Garment3DView;
 import ar.OverlayRenderer.FitAdjustments;
+import ar.OverlayRenderer.ViewSide;
 import app.AppContext;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -45,6 +46,7 @@ public class LiveCameraController {
     private Label telemetryLabel;
     private ComboBox<Integer> deviceCombo;
     private ComboBox<Clothing> garmentCombo;
+    private ComboBox<ViewSide> viewSideCombo;
     private CheckBox arOverlayCheck;
     private CheckBox mode3DCheck;
     private CheckBox landmarkCheck;
@@ -146,7 +148,12 @@ public class LiveCameraController {
         mirrorCheck.getStyleClass().add("modern-check");
         mirrorCheck.selectedProperty().addListener((o, ov, nv) -> context.getCameraManager().setMirrorHorizontal(nv));
 
+        viewSideCombo = new ComboBox<>();
+        viewSideCombo.getItems().addAll(ViewSide.AUTO, ViewSide.FRONT, ViewSide.BACK);
+        viewSideCombo.setValue(ViewSide.AUTO);
+
         optionsBar.getChildren().addAll(new Label("Garment:"), garmentCombo,
+                new Label("Side:"), viewSideCombo,
                 arOverlayCheck, mode3DCheck, landmarkCheck, mirrorCheck);
 
         statusLabel = new Label("Camera is idle. Click 'Start Camera' for real-time 3D AR Try-On (cylindrical torso wrap, yaw perspective, arm follow & 3D shading).");
@@ -257,12 +264,8 @@ public class LiveCameraController {
         }
         Mat working = rawFrame.clone();
         try {
-            int tick = frameCounter.incrementAndGet();
-            int interval = Math.max(1, context.getConfig().getCameraPoseIntervalFrames());
-            if (tick % interval == 0 || latestCameraPose == null) {
-                PoseLandmarks detected = context.getPoseDetector().detectPose(working);
-                latestCameraPose = PoseLandmarks.smooth(latestCameraPose, detected, 0.58);
-            }
+            PoseLandmarks detected = context.getPoseDetector().detectPose(working);
+            latestCameraPose = PoseLandmarks.smooth(latestCameraPose, detected, 0.72);
 
             Mat output = working;
             boolean renderedSeparate = false;
@@ -276,7 +279,8 @@ public class LiveCameraController {
                         1.0,
                         landmarkCheck.isSelected(),
                         mode3DCheck.isSelected(),
-                        depthSlider.getValue()
+                        depthSlider.getValue(),
+                        viewSideCombo.getValue()
                 );
                 output = context.getClothingOverlay().renderOverlay(
                         working,

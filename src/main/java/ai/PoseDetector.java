@@ -505,23 +505,37 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
         drawJoint(canvas, rh, radius, purple, white);
         drawJoint(canvas, neck, radius + 1, pink, white);
 
-        if (pose.getLeftElbow() != null && pose.getLeftElbow().getConfidence() >= confidenceThreshold) {
+        if (pose.getLeftElbow() != null && pose.getLeftElbow().getConfidence() >= 0.18) {
             Point le = toPoint(pose.getLeftElbow());
             Imgproc.line(canvas, ls, le, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
             drawJoint(canvas, le, Math.max(3, radius - 1), cyan, white);
+            if (pose.getLeftWrist() != null && pose.getLeftWrist().getConfidence() >= 0.18) {
+                Point lw = toPoint(pose.getLeftWrist());
+                Imgproc.line(canvas, le, lw, pink, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+                drawJoint(canvas, lw, Math.max(3, radius - 1), pink, white);
+            }
         }
-        if (pose.getRightElbow() != null && pose.getRightElbow().getConfidence() >= confidenceThreshold) {
+        if (pose.getRightElbow() != null && pose.getRightElbow().getConfidence() >= 0.18) {
             Point re = toPoint(pose.getRightElbow());
             Imgproc.line(canvas, rs, re, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
             drawJoint(canvas, re, Math.max(3, radius - 1), cyan, white);
+            if (pose.getRightWrist() != null && pose.getRightWrist().getConfidence() >= 0.18) {
+                Point rw = toPoint(pose.getRightWrist());
+                Imgproc.line(canvas, re, rw, pink, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+                drawJoint(canvas, rw, Math.max(3, radius - 1), pink, white);
+            }
         }
 
-        String label = String.format("W: %.0fpx  Yaw: %.0f deg  Size: %s",
-                pose.getShoulderWidthPx(), pose.getBodyYawDeg(), pose.getRecommendedSize());
-        double labelX = Math.max(10, Math.min(canvas.cols() - 220, sMid.x - 80));
+        String sideTag = pose.isBackFacing() ? "BACK" : "FRONT";
+        String label = String.format("W: %.0fpx  Yaw: %.0f deg  [%s] Size: %s",
+                pose.getShoulderWidthPx(), pose.getBodyYawDeg(), sideTag, pose.getRecommendedSize());
+        double fontScale = Math.max(0.45, canvas.cols() / 1100.0);
+        double labelX = Math.max(10, Math.min(canvas.cols() - 250, sMid.x - 105));
         double labelY = Math.max(24, neck.y - 16);
+        Imgproc.rectangle(canvas, new Point(labelX - 6, labelY - 18), new Point(labelX + 250, labelY + 6),
+                new Scalar(42, 23, 15), -1);
         Imgproc.putText(canvas, label, new Point(labelX, labelY), Imgproc.FONT_HERSHEY_SIMPLEX,
-                Math.max(0.45, canvas.cols() / 1100.0), white, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+                fontScale, white, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
     }
 
     private void drawJoint(Mat canvas, Point p, int radius, Scalar fill, Scalar border) {

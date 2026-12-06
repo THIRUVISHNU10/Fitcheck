@@ -29,9 +29,8 @@ import model.PoseLandmarks;
 import util.ImageFxConverter;
 
 /**
- * Hardware-accelerated JavaFX 3D Garment Mesh Viewer using TriangleMesh, PhongMaterial,
- * PerspectiveCamera, and lighting. Supports interactive 360-degree mouse orbit and
- * real-time body yaw/tilt synchronization from MoveNet pose landmarks.
+ * Hardware-accelerated JavaFX 3D Garment Mesh Viewer using separate Front and Back
+ * textured TriangleMesh shells, PhongMaterial, PerspectiveCamera, and 360-degree spin.
  */
 public class Garment3DView extends VBox {
     private static final int GRID_COLS = 28;
@@ -43,7 +42,8 @@ public class Garment3DView extends VBox {
 
     private MeshView frontShell;
     private MeshView backShell;
-    private PhongMaterial material;
+    private PhongMaterial frontMaterial;
+    private PhongMaterial backMaterial;
     private Label captionLabel;
     private boolean userDragging = false;
     private double anchorMouseX;
@@ -56,22 +56,26 @@ public class Garment3DView extends VBox {
         setPadding(new Insets(10));
         getStyleClass().add("subpanel");
 
-        HBox header = new HBox(8);
+        HBox header = new HBox(6);
         header.setAlignment(Pos.CENTER_LEFT);
-        Label title = new Label("3D Garment Mesh Model");
+        Label title = new Label("3D Garment (Front & Back)");
         title.getStyleClass().add("field-label");
         HBox.setHgrow(title, Priority.ALWAYS);
 
-        Button resetBtn = new Button("Reset 3D");
+        Button flipBtn = new Button("Flip 180°");
+        flipBtn.getStyleClass().add("btn-secondary-small");
+        flipBtn.setOnAction(e -> rotateY.setAngle((rotateY.getAngle() + 180.0) % 360.0));
+
+        Button resetBtn = new Button("Reset");
         resetBtn.getStyleClass().add("btn-secondary-small");
         resetBtn.setOnAction(e -> {
             rotateX.setAngle(4);
             rotateY.setAngle(0);
             rotateZ.setAngle(0);
         });
-        header.getChildren().addAll(title, resetBtn);
+        header.getChildren().addAll(title, flipBtn, resetBtn);
 
-        captionLabel = new Label("Drag to spin 360° • Syncs with live body Yaw & Tilt");
+        captionLabel = new Label("Drag 360° or click Flip 180° to inspect Front & Back in 3D");
         captionLabel.getStyleClass().add("muted-caption");
         captionLabel.setWrapText(true);
 
@@ -84,7 +88,7 @@ public class Garment3DView extends VBox {
             SubScene subScene = create3DSubScene(width, height);
             viewport.getChildren().add(subScene);
         } else {
-            Label fallback = new Label("3D Preview active on GPU/Desktop display.\nLive 3D AR Mesh runs directly on camera.");
+            Label fallback = new Label("3D Preview active on Desktop display.\nLive 3D AR Mesh runs directly on camera.");
             fallback.getStyleClass().add("muted-caption");
             fallback.setWrapText(true);
             viewport.getChildren().add(fallback);
@@ -94,38 +98,42 @@ public class Garment3DView extends VBox {
     }
 
     private SubScene create3DSubScene(double width, double height) {
-        material = new PhongMaterial();
-        material.setSpecularColor(Color.rgb(220, 220, 240, 0.35));
-        material.setSpecularPower(18.0);
+        frontMaterial = new PhongMaterial();
+        frontMaterial.setSpecularColor(Color.rgb(255, 255, 255, 0.25));
+        frontMaterial.setSpecularPower(22.0);
+
+        backMaterial = new PhongMaterial();
+        backMaterial.setSpecularColor(Color.rgb(255, 255, 255, 0.22));
+        backMaterial.setSpecularPower(22.0);
 
         TriangleMesh frontMesh = buildContouredClothShell(true);
         TriangleMesh backMesh = buildContouredClothShell(false);
 
         frontShell = new MeshView(frontMesh);
-        frontShell.setMaterial(material);
+        frontShell.setMaterial(frontMaterial);
         frontShell.setDrawMode(DrawMode.FILL);
-        frontShell.setCullFace(CullFace.NONE);
+        frontShell.setCullFace(CullFace.BACK);
 
         backShell = new MeshView(backMesh);
-        backShell.setMaterial(material);
+        backShell.setMaterial(backMaterial);
         backShell.setDrawMode(DrawMode.FILL);
-        backShell.setCullFace(CullFace.NONE);
+        backShell.setCullFace(CullFace.BACK);
 
         Group garmentGroup = new Group(frontShell, backShell);
         garmentGroup.getTransforms().addAll(rotateY, rotateX, rotateZ);
 
-        AmbientLight ambient = new AmbientLight(Color.rgb(195, 195, 215));
-        PointLight keyLight = new PointLight(Color.rgb(255, 248, 255));
+        AmbientLight ambient = new AmbientLight(Color.rgb(215, 215, 225));
+        PointLight keyLight = new PointLight(Color.rgb(255, 252, 255));
         keyLight.setTranslateX(140);
         keyLight.setTranslateY(-180);
         keyLight.setTranslateZ(-340);
 
-        PointLight rimLight = new PointLight(Color.rgb(167, 139, 250));
-        rimLight.setTranslateX(-220);
-        rimLight.setTranslateY(60);
-        rimLight.setTranslateZ(180);
+        PointLight backLight = new PointLight(Color.rgb(245, 240, 255));
+        backLight.setTranslateX(-140);
+        backLight.setTranslateY(-120);
+        backLight.setTranslateZ(340);
 
-        Group world = new Group(garmentGroup, ambient, keyLight, rimLight);
+        Group world = new Group(garmentGroup, ambient, keyLight, backLight);
 
         PerspectiveCamera camera = new PerspectiveCamera(true);
         camera.setFieldOfView(35);
@@ -134,7 +142,7 @@ public class Garment3DView extends VBox {
         camera.setTranslateZ(-500);
 
         SubScene subScene = new SubScene(world, width, height, true, SceneAntialiasing.BALANCED);
-        subScene.setFill(Color.web("#090E1A"));
+        subScene.setFill(Color.web("#EEF2FF"));
         subScene.setCamera(camera);
 
         subScene.setOnMousePressed(e -> {
@@ -155,10 +163,6 @@ public class Garment3DView extends VBox {
         return subScene;
     }
 
-    /**
-     * Generates a contoured 3D volumetric cloth surface mesh (chest bulge, shoulder taper,
-     * waist contour, and sleeve curvature) mapped cleanly to garment PNG UV coordinates.
-     */
     private TriangleMesh buildContouredClothShell(boolean frontSide) {
         TriangleMesh mesh = new TriangleMesh();
         double meshW = 210.0;
@@ -173,20 +177,19 @@ public class Garment3DView extends VBox {
                 float u = (float) c / GRID_COLS;
                 double x = (u - 0.5) * meshW;
 
-                // Anatomical 3D torso cylinder depth profile (peaks at center chest, tapers at sides/sleeves)
                 double normChest = (u - 0.5) / 0.48;
                 double cyl = Math.sqrt(Math.max(0.0, 1.0 - normChest * normChest));
                 double verticalProfile = 0.65 + 0.35 * Math.sin(Math.min(1.0, Math.max(0.0, v)) * Math.PI);
                 double chestArch = (v > 0.14 && v < 0.55) ? Math.sin(((v - 0.14) / 0.41) * Math.PI) * 10.0 : 0.0;
                 double z = zSign * (cyl * 34.0 * verticalProfile + chestArch * cyl);
-
-                // Slight natural forward shoulder drape
                 if (!frontSide) {
-                    z *= 0.85;
+                    z *= 0.88;
                 }
 
                 mesh.getPoints().addAll((float) x, (float) y, (float) z);
-                mesh.getTexCoords().addAll(u, v);
+                // Mirror U on back shell so texture reads left-to-right when viewed from behind
+                float texU = frontSide ? u : (1.0f - u);
+                mesh.getTexCoords().addAll(texU, v);
             }
         }
 
@@ -215,21 +218,28 @@ public class Garment3DView extends VBox {
     }
 
     public void setGarment(Clothing garment) {
-        if (garment == null || material == null) {
+        if (garment == null || frontMaterial == null) {
             return;
         }
-        Image texture = ImageFxConverter.loadFxImage(garment.getImagePath(), garment.isResourceAsset());
-        if (texture != null) {
-            material.setDiffuseMap(texture);
-            captionLabel.setText("3D Model: " + garment.getName() + " • Drag to spin 360°");
+        Image frontTex = ImageFxConverter.loadFxImage(garment.getImagePath(), garment.isResourceAsset());
+        Image backTex = ImageFxConverter.loadFxImage(garment.getBackImagePath(), garment.isResourceAsset());
+        if (frontTex != null) {
+            frontMaterial.setDiffuseMap(frontTex);
         }
+        if (backTex != null) {
+            backMaterial.setDiffuseMap(backTex);
+        } else if (frontTex != null) {
+            backMaterial.setDiffuseMap(frontTex);
+        }
+        captionLabel.setText("3D Front & Back: " + garment.getName());
     }
 
     public void syncWithPose(PoseLandmarks pose) {
         if (pose == null || userDragging) {
             return;
         }
-        rotateY.setAngle(-pose.getBodyYawDeg() * 0.9);
+        double targetYaw = pose.isBackFacing() ? (180.0 - pose.getBodyYawDeg()) : (-pose.getBodyYawDeg() * 0.9);
+        rotateY.setAngle(targetYaw);
         rotateZ.setAngle(pose.getShoulderAngleDeg() * 0.75);
         rotateX.setAngle(4.0 + pose.getBodyPitchDeg() * 0.5);
     }

@@ -2,12 +2,14 @@ package controller;
 
 import ar.Garment3DView;
 import ar.OverlayRenderer.FitAdjustments;
+import ar.OverlayRenderer.ViewSide;
 import app.AppContext;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
@@ -56,6 +58,7 @@ public class TryOnStudioController {
 
     private CheckBox showLandmarksCheck;
     private CheckBox mode3DCheck;
+    private ComboBox<ViewSide> viewSideCombo;
     private Slider depthSlider;
     private Slider scaleSlider;
     private Slider offsetXSlider;
@@ -124,6 +127,11 @@ public class TryOnStudioController {
         mode3DCheck.getStyleClass().add("modern-check");
         mode3DCheck.selectedProperty().addListener((o, ov, nv) -> renderCurrentTryOn());
 
+        viewSideCombo = new ComboBox<>();
+        viewSideCombo.getItems().addAll(ViewSide.AUTO, ViewSide.FRONT, ViewSide.BACK);
+        viewSideCombo.setValue(ViewSide.AUTO);
+        viewSideCombo.valueProperty().addListener((o, ov, nv) -> renderCurrentTryOn());
+
         ToggleButton model3DBtn = new ToggleButton("3D Model");
         model3DBtn.getStyleClass().add("btn-toggle");
         model3DBtn.selectedProperty().addListener((o, ov, nv) -> {
@@ -166,7 +174,7 @@ public class TryOnStudioController {
         savePngBtn.getStyleClass().add("btn-accent-pink");
         savePngBtn.setOnAction(e -> saveCurrentTryOn());
 
-        toolbar.getChildren().addAll(uploadJumpBtn, detectBtn, showLandmarksCheck, mode3DCheck, model3DBtn,
+        toolbar.getChildren().addAll(uploadJumpBtn, detectBtn, showLandmarksCheck, mode3DCheck, viewSideCombo, model3DBtn,
                 pinABtn, compareOutfitsBtn, beforeAfterBtn, savePngBtn);
 
         // Landmark Telemetry Bar
@@ -461,7 +469,8 @@ public class TryOnStudioController {
                 opacitySlider.getValue(),
                 showLandmarksCheck.isSelected(),
                 mode3DCheck.isSelected(),
-                depthSlider.getValue()
+                depthSlider.getValue(),
+                viewSideCombo.getValue()
         );
 
         try {
@@ -535,7 +544,7 @@ public class TryOnStudioController {
                         garment,
                         new FitAdjustments(scaleSlider.getValue(), offsetXSlider.getValue(),
                                 offsetYSlider.getValue(), tiltSlider.getValue(), opacitySlider.getValue(),
-                                false, mode3DCheck.isSelected(), depthSlider.getValue())
+                                false, mode3DCheck.isSelected(), depthSlider.getValue(), viewSideCombo.getValue())
                 );
                 SavedOutfit saved = context.getTryOnExportService().saveTryOnResult(
                         context.getAuthenticationService().getCurrentUser().getId(),

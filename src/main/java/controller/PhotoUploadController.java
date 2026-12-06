@@ -378,15 +378,15 @@ public class PhotoUploadController {
         GraphicsContext gc = previewCanvas.getGraphicsContext2D();
         double cw = previewCanvas.getWidth();
         double ch = previewCanvas.getHeight();
-        gc.setFill(Color.web("#0B1120"));
+        gc.setFill(Color.web("#EEF2FF"));
         gc.fillRect(0, 0, cw, ch);
 
         if (workingFxImage == null) {
-            gc.setStroke(Color.web("#334155"));
+            gc.setStroke(Color.web("#94A3B8"));
             gc.setLineDashes(8);
             gc.strokeRoundRect(24, 24, cw - 48, ch - 48, 18, 18);
             gc.setLineDashes(null);
-            gc.setFill(Color.web("#94A3B8"));
+            gc.setFill(Color.web("#475569"));
             gc.fillText("Drop a JPG / JPEG / PNG Photo Here or Click 'Choose Photo'", Math.max(40, cw / 2 - 190), ch / 2);
             return;
         }

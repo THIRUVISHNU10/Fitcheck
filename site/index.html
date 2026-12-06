@@ -238,6 +238,11 @@
                 <button id="btn-detect-pose" class="btn btn-primary" type="button">Detect Body Landmarks</button>
                 <label class="check-label"><input id="chk-landmarks" type="checkbox" checked /> Show AI Landmarks</label>
                 <label class="check-label"><input id="chk-3d-mesh" type="checkbox" checked /> 3D Cloth Mesh</label>
+                <select id="tryon-view-side" style="width: auto;">
+                  <option value="AUTO">View: Auto (Front/Back)</option>
+                  <option value="FRONT">View: Front</option>
+                  <option value="BACK">View: Back</option>
+                </select>
                 <button id="btn-toggle-3d-viewer" class="btn btn-chip" type="button">3D Model Viewer</button>
                 <button id="btn-pin-a" class="btn btn-secondary" type="button">Pin Outfit A</button>
                 <button id="btn-compare-ab" class="btn btn-chip" type="button">Compare A vs B</button>
@@ -255,14 +260,17 @@
                   <canvas id="tryon-canvas" width="600" height="520"></canvas>
                 </div>
                 <div id="tryon-3d-panel" class="subpanel stack-sm hidden" style="width: 265px; flex-shrink: 0;">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <strong style="font-size:0.86rem;">3D Garment Mesh</strong>
-                    <button id="btn-tryon-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                    <div style="display:flex; gap:5px;">
+                      <button id="btn-tryon-flip-3d" class="btn btn-primary btn-sm" type="button">Flip 180°</button>
+                      <button id="btn-tryon-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                    </div>
                   </div>
                   <div class="preview-stage" style="min-height: 250px;">
                     <canvas id="tryon-3d-canvas" width="240" height="250"></canvas>
                   </div>
-                  <div class="muted">Drag with finger or mouse to spin 360° • Syncs with body Yaw &amp; Tilt</div>
+                  <div class="muted">Drag to spin 360° • Shows Front &amp; Back of garment</div>
                 </div>
               </div>
 
@@ -316,6 +324,11 @@
 
             <div class="telemetry-bar">
               <select id="cam-garment" style="width: 220px;"></select>
+              <select id="cam-view-side" style="width: auto;">
+                <option value="AUTO">View: Auto (Front/Back)</option>
+                <option value="FRONT">View: Front</option>
+                <option value="BACK">View: Back</option>
+              </select>
               <label class="check-label"><input id="cam-chk-ar" type="checkbox" checked /> Live AR Try-On</label>
               <label class="check-label"><input id="cam-chk-3d" type="checkbox" checked /> 3D Cloth Mesh</label>
               <label class="check-label"><input id="cam-chk-pose" type="checkbox" checked /> Pose Skeleton</label>
@@ -331,14 +344,17 @@
               </div>
               <div class="stack-sm">
                 <div class="subpanel stack-sm">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                     <strong style="font-size:0.86rem;">Live 3D Garment Mesh</strong>
-                    <button id="btn-cam-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                    <div style="display:flex; gap:5px;">
+                      <button id="btn-cam-flip-3d" class="btn btn-primary btn-sm" type="button">Flip 180°</button>
+                      <button id="btn-cam-reset-3d" class="btn btn-secondary btn-sm" type="button">Reset</button>
+                    </div>
                   </div>
                   <div class="preview-stage" style="min-height: 240px;">
                     <canvas id="cam-3d-canvas" width="240" height="240"></canvas>
                   </div>
-                  <div class="muted">Syncs with your body Yaw &amp; Tilt or drag 360°</div>
+                  <div class="muted">Syncs Front/Back with body Yaw &amp; Tilt or drag 360°</div>
                 </div>
                 <div class="subpanel stack-sm">
                   <strong style="font-size: 0.85rem;">Live 3D Fit Tuning</strong>

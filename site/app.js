@@ -7,23 +7,30 @@ import {
 
 // ==================== CATALOG SEED ====================
 const DEFAULT_CATALOG = [
-  { id: 1, name: "Obsidian Black Crew Tee", type: "TSHIRT", colorName: "Black", colorHex: "#18181B", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/tshirt_obsidian_crew.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
-  { id: 2, name: "Soft Lavender Essential Tee", type: "TSHIRT", colorName: "Lavender", colorHex: "#A78BFA", style: "Minimalist", occasion: "Casual", src: "./assets/clothing/tshirt_lavender_oversize.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.04, favorite: true, custom: false },
-  { id: 3, name: "Crimson Pulse Athletic Tee", type: "TSHIRT", colorName: "Crimson", colorHex: "#E11D48", style: "Sporty", occasion: "Party", src: "./assets/clothing/tshirt_crimson_sport.png", collarRatio: 0.11, shoulderSpanRatio: 0.52, fitDefault: 0.98, favorite: false, custom: false },
-  { id: 4, name: "Ivory Studio Knit Tee", type: "TSHIRT", colorName: "White", colorHex: "#F8FAFC", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_ivory_minimal.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: false, custom: false },
+  { id: 1, name: "Obsidian Black Crew Tee", type: "TSHIRT", colorName: "Black", colorHex: "#18181B", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/tshirt_obsidian_crew.png", backSrc: "./assets/clothing/tshirt_obsidian_crew_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
+  { id: 2, name: "Soft Lavender Essential Tee", type: "TSHIRT", colorName: "Lavender", colorHex: "#A78BFA", style: "Minimalist", occasion: "Casual", src: "./assets/clothing/tshirt_lavender_oversize.png", backSrc: "./assets/clothing/tshirt_lavender_oversize_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.04, favorite: true, custom: false },
+  { id: 3, name: "Crimson Pulse Athletic Tee", type: "TSHIRT", colorName: "Crimson", colorHex: "#E11D48", style: "Sporty", occasion: "Party", src: "./assets/clothing/tshirt_crimson_sport.png", backSrc: "./assets/clothing/tshirt_crimson_sport_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.52, fitDefault: 0.98, favorite: false, custom: false },
+  { id: 4, name: "Ivory Studio Knit Tee", type: "TSHIRT", colorName: "White", colorHex: "#F8FAFC", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_ivory_minimal.png", backSrc: "./assets/clothing/tshirt_ivory_minimal_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: false, custom: false },
 
-  { id: 5, name: "Midnight Navy Oxford Shirt", type: "SHIRT", colorName: "Navy", colorHex: "#1E3A8A", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/shirt_navy_oxford.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
-  { id: 6, name: "Sky Mist Linen Shirt", type: "SHIRT", colorName: "Sky Blue", colorHex: "#38BDF8", style: "Tailored", occasion: "Casual", src: "./assets/clothing/shirt_sky_linen.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: false, custom: false },
-  { id: 7, name: "Velvet Plum Evening Shirt", type: "SHIRT", colorName: "Plum", colorHex: "#7E22CE", style: "Evening", occasion: "Party", src: "./assets/clothing/shirt_plum_party.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.04, favorite: false, custom: false },
+  { id: 5, name: "Midnight Navy Oxford Shirt", type: "SHIRT", colorName: "Navy", colorHex: "#1E3A8A", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/shirt_navy_oxford.png", backSrc: "./assets/clothing/shirt_navy_oxford_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
+  { id: 6, name: "Sky Mist Linen Shirt", type: "SHIRT", colorName: "Sky Blue", colorHex: "#38BDF8", style: "Tailored", occasion: "Casual", src: "./assets/clothing/shirt_sky_linen.png", backSrc: "./assets/clothing/shirt_sky_linen_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: false, custom: false },
+  { id: 7, name: "Velvet Plum Evening Shirt", type: "SHIRT", colorName: "Plum", colorHex: "#7E22CE", style: "Evening", occasion: "Party", src: "./assets/clothing/shirt_plum_party.png", backSrc: "./assets/clothing/shirt_plum_party_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.04, favorite: false, custom: false },
 
-  { id: 8, name: "Tailored Charcoal Blazer", type: "JACKET", colorName: "Charcoal", colorHex: "#334155", style: "Executive", occasion: "Formal", src: "./assets/clothing/jacket_charcoal_blazer.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.13, favorite: true, custom: false },
-  { id: 9, name: "Indigo Heritage Denim Jacket", type: "JACKET", colorName: "Indigo", colorHex: "#3730A3", style: "Urban", occasion: "Casual", src: "./assets/clothing/jacket_denim_indigo.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: false, custom: false },
-  { id: 10, name: "Rose-Burgundy Satin Bomber", type: "JACKET", colorName: "Burgundy", colorHex: "#9D174D", style: "Trendy", occasion: "Party", src: "./assets/clothing/jacket_burgundy_bomber.png", collarRatio: 0.11, shoulderSpanRatio: 0.56, fitDefault: 1.15, favorite: false, custom: false },
+  { id: 8, name: "Tailored Charcoal Blazer", type: "JACKET", colorName: "Charcoal", colorHex: "#334155", style: "Executive", occasion: "Formal", src: "./assets/clothing/jacket_charcoal_blazer.png", backSrc: "./assets/clothing/jacket_charcoal_blazer_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.13, favorite: true, custom: false },
+  { id: 9, name: "Indigo Heritage Denim Jacket", type: "JACKET", colorName: "Indigo", colorHex: "#3730A3", style: "Urban", occasion: "Casual", src: "./assets/clothing/jacket_denim_indigo.png", backSrc: "./assets/clothing/jacket_denim_indigo_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: false, custom: false },
+  { id: 10, name: "Rose-Burgundy Satin Bomber", type: "JACKET", colorName: "Burgundy", colorHex: "#9D174D", style: "Trendy", occasion: "Party", src: "./assets/clothing/jacket_burgundy_bomber.png", backSrc: "./assets/clothing/jacket_burgundy_bomber_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.56, fitDefault: 1.15, favorite: false, custom: false },
 
   { id: 11, name: "Slate Charcoal Tailored Chinos", type: "TROUSERS", colorName: "Charcoal", colorHex: "#334155", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/trouser_charcoal_chino.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
   { id: 12, name: "Deep Indigo Selvedge Jeans", type: "TROUSERS", colorName: "Indigo", colorHex: "#1E3A8A", style: "Urban", occasion: "Casual", src: "./assets/clothing/trouser_indigo_denim.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: true, custom: false },
   { id: 13, name: "Sand Beige Pleated Trousers", type: "TROUSERS", colorName: "Beige", colorHex: "#D6C5A9", style: "Classic", occasion: "Formal", src: "./assets/clothing/trouser_beige_tailored.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
-  { id: 14, name: "Jet Black Evening Trousers", type: "TROUSERS", colorName: "Black", colorHex: "#111827", style: "Evening", occasion: "Party", src: "./assets/clothing/trouser_black_slim.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false }
+  { id: 14, name: "Jet Black Evening Trousers", type: "TROUSERS", colorName: "Black", colorHex: "#111827", style: "Evening", occasion: "Party", src: "./assets/clothing/trouser_black_slim.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
+
+  { id: 15, name: "Sage Relaxed Polo Tee", type: "TSHIRT", colorName: "Sage", colorHex: "#6B9080", style: "Casual", occasion: "Casual", src: "./assets/clothing/tshirt_sage_relaxed.png", backSrc: "./assets/clothing/tshirt_sage_relaxed_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.02, favorite: false, custom: false },
+  { id: 16, name: "Breton Navy Striped Tee", type: "TSHIRT", colorName: "Navy Stripe", colorHex: "#1E3A8A", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_navy_stripe.png", backSrc: "./assets/clothing/tshirt_navy_stripe_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
+  { id: 17, name: "Crisp White Poplin Dress Shirt", type: "SHIRT", colorName: "White", colorHex: "#F8FAFC", style: "Executive", occasion: "Formal", src: "./assets/clothing/shirt_white_poplin.png", backSrc: "./assets/clothing/shirt_white_poplin_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
+  { id: 18, name: "Crimson Tartan Flannel Shirt", type: "SHIRT", colorName: "Crimson", colorHex: "#B91C1C", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/shirt_flannel_check.png", backSrc: "./assets/clothing/shirt_flannel_check_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.06, favorite: false, custom: false },
+  { id: 19, name: "Olive Twill Utility Overshirt", type: "SHIRT", colorName: "Olive", colorHex: "#556B4A", style: "Urban", occasion: "Casual", src: "./assets/clothing/shirt_olive_overshirt.png", backSrc: "./assets/clothing/shirt_olive_overshirt_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.07, favorite: false, custom: false },
+  { id: 20, name: "Matte Black Leather Jacket", type: "JACKET", colorName: "Black", colorHex: "#1F2937", style: "Biker", occasion: "Party", src: "./assets/clothing/jacket_black_leather.png", backSrc: "./assets/clothing/jacket_black_leather_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: true, custom: false }
 ];
 
 const KEYS = {
@@ -143,6 +150,26 @@ async function boot() {
   showAuthScreen();
 }
 
+async function loadGarmentPair(item) {
+  if (!item) return { frontImg: null, backImg: null };
+  const frontImg = await loadImage(item.src);
+  let backImg = frontImg;
+  if (item.backSrc) {
+    try {
+      backImg = await loadImage(item.backSrc);
+    } catch {
+      backImg = frontImg;
+    }
+  }
+  return { frontImg, backImg };
+}
+
+function resolveIsBack(viewSide, pose) {
+  if (viewSide === "BACK") return true;
+  if (viewSide === "FRONT") return false;
+  return Boolean(pose?.backFacing);
+}
+
 async function seedStorage() {
   let users = readJson(KEYS.USERS, null);
   if (!users || users.length === 0) {
@@ -161,7 +188,26 @@ async function seedStorage() {
   let catalog = readJson(KEYS.CLOTHING, null);
   if (!catalog || catalog.length === 0) {
     writeJson(KEYS.CLOTHING, DEFAULT_CATALOG);
+    return;
   }
+  // Merge new built-in garments and backfill backSrc for returning users
+  const byId = new Map(DEFAULT_CATALOG.map((item) => [item.id, item]));
+  let updated = false;
+  catalog = catalog.map((item) => {
+    const seed = !item.custom ? byId.get(item.id) : null;
+    if (seed && item.backSrc !== seed.backSrc) {
+      updated = true;
+      return { ...item, backSrc: seed.backSrc, collarRatio: seed.collarRatio, shoulderSpanRatio: seed.shoulderSpanRatio };
+    }
+    return item;
+  });
+  for (const seed of DEFAULT_CATALOG) {
+    if (!catalog.some((c) => c.id === seed.id || (!c.custom && c.name === seed.name))) {
+      catalog.push(seed);
+      updated = true;
+    }
+  }
+  if (updated) writeJson(KEYS.CLOTHING, catalog);
 }
 
 function loadUserData() {
@@ -527,15 +573,15 @@ function setUploadWorkingCanvas(canvas, label) {
 function redrawUploadCanvas() {
   const canvas = document.getElementById("upload-canvas");
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#070b14";
+  ctx.fillStyle = "#eef2ff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (!uploadWorkingCanvas) {
-    ctx.strokeStyle = "#334155";
+    ctx.strokeStyle = "#94a3b8";
     ctx.setLineDash([8, 6]);
     ctx.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
     ctx.setLineDash([]);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#475569";
     ctx.font = "14px Segoe UI, sans-serif";
     ctx.fillText("Drop JPG / PNG photo here or tap 'Choose Photo'", Math.max(30, canvas.width / 2 - 165), canvas.height / 2);
     return;
@@ -570,7 +616,7 @@ function setUploadStatus(msg, isError) {
 // ==================== MODULES 4 & 5: 3D VIRTUAL TRY-ON STUDIO ====================
 function bindTryOnEvents() {
   document.getElementById("btn-detect-pose").addEventListener("click", detectActivePhotoPose);
-  ["chk-landmarks", "chk-3d-mesh", "adj-scale", "adj-depth", "adj-offy", "adj-offx", "adj-tilt", "adj-opacity"].forEach((id) => {
+  ["chk-landmarks", "chk-3d-mesh", "tryon-view-side", "adj-scale", "adj-depth", "adj-offy", "adj-offx", "adj-tilt", "adj-opacity"].forEach((id) => {
     document.getElementById(id).addEventListener("input", renderTryOnCanvas);
   });
 
@@ -589,11 +635,12 @@ function bindTryOnEvents() {
     const active = panel.classList.toggle("hidden") === false;
     e.target.classList.toggle("active", active);
     if (active && state.activeTop) {
-      const img = await loadImage(state.activeTop.src);
-      tryon3DViewer.setGarmentImage(img);
+      const { frontImg, backImg } = await loadGarmentPair(state.activeTop);
+      tryon3DViewer.setGarmentImages(frontImg, backImg);
       tryon3DViewer.syncWithPose(state.activePose);
     }
   });
+  document.getElementById("btn-tryon-flip-3d")?.addEventListener("click", () => tryon3DViewer?.flip180());
   document.getElementById("btn-tryon-reset-3d").addEventListener("click", () => tryon3DViewer?.reset());
 
   document.querySelectorAll("[data-tryon-cat]").forEach((btn) => {
@@ -685,6 +732,7 @@ async function detectActivePhotoPose() {
 }
 
 function getTryOnOpts(showLandmarksOverride = null) {
+  const viewSide = document.getElementById("tryon-view-side")?.value || "AUTO";
   return {
     scale: parseFloat(document.getElementById("adj-scale").value),
     depth: parseFloat(document.getElementById("adj-depth").value),
@@ -693,6 +741,7 @@ function getTryOnOpts(showLandmarksOverride = null) {
     tiltDeg: parseFloat(document.getElementById("adj-tilt").value),
     opacity: parseFloat(document.getElementById("adj-opacity").value),
     mode3D: document.getElementById("chk-3d-mesh").checked,
+    isBack: resolveIsBack(viewSide, state.activePose),
     showLandmarks: showLandmarksOverride !== null ? showLandmarksOverride : document.getElementById("chk-landmarks").checked
   };
 }
@@ -701,11 +750,13 @@ async function renderTryOnOffscreen(showLandmarks) {
   const out = document.createElement("canvas");
   out.width = state.activePhotoCanvas.width;
   out.height = state.activePhotoCanvas.height;
+  const opts = getTryOnOpts(showLandmarks);
   let garmentImg = null;
   if (state.activeTop) {
-    garmentImg = await loadImage(state.activeTop.src);
+    const { frontImg, backImg } = await loadGarmentPair(state.activeTop);
+    garmentImg = opts.isBack ? backImg : frontImg;
   }
-  renderOverlayOnCanvas(out, state.activePhotoCanvas, state.activePose, garmentImg, state.activeTop, getTryOnOpts(showLandmarks));
+  renderOverlayOnCanvas(out, state.activePhotoCanvas, state.activePose, garmentImg, state.activeTop, opts);
   return out;
 }
 
@@ -713,9 +764,9 @@ async function renderTryOnCanvas() {
   const canvas = document.getElementById("tryon-canvas");
   const ctx = canvas.getContext("2d");
   if (!state.activePhotoCanvas) {
-    ctx.fillStyle = "#070b14";
+    ctx.fillStyle = "#eef2ff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#475569";
     ctx.font = "14px Segoe UI, sans-serif";
     ctx.fillText("Upload a photo or load Sample Portrait in 'Upload Photo'", 95, canvas.height / 2);
     return;
@@ -724,8 +775,8 @@ async function renderTryOnCanvas() {
   const single = await renderTryOnOffscreen(document.getElementById("chk-landmarks").checked);
 
   if (state.activeTop && tryon3DViewer && !document.getElementById("tryon-3d-panel").classList.contains("hidden")) {
-    const gImg = await loadImage(state.activeTop.src);
-    tryon3DViewer.setGarmentImage(gImg);
+    const { frontImg, backImg } = await loadGarmentPair(state.activeTop);
+    tryon3DViewer.setGarmentImages(frontImg, backImg);
     tryon3DViewer.syncWithPose(state.activePose);
   }
 
@@ -751,16 +802,16 @@ function drawSplitComparison(destCanvas, leftEl, rightEl, leftTitle, rightTitle)
   destCanvas.width = lw + rw + gap;
   destCanvas.height = targetH + headerH;
   const ctx = destCanvas.getContext("2d");
-  ctx.fillStyle = "#0f172a";
+  ctx.fillStyle = "#f4f6fb";
   ctx.fillRect(0, 0, destCanvas.width, destCanvas.height);
 
   ctx.drawImage(leftEl, 0, headerH, lw, targetH);
   ctx.drawImage(rightEl, lw + gap, headerH, rw, targetH);
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = "#0f172a";
   ctx.font = "bold 15px Segoe UI, sans-serif";
   ctx.fillText(leftTitle, 12, 24);
-  ctx.fillStyle = "#f472b6";
+  ctx.fillStyle = "#db2777";
   ctx.fillText(rightTitle, lw + gap + 12, 24);
 }
 
@@ -834,11 +885,13 @@ async function saveCurrentTryOnLook() {
 function bindCameraEvents() {
   document.getElementById("btn-cam-start").addEventListener("click", startCamera);
   document.getElementById("btn-cam-stop").addEventListener("click", stopCamera);
+  document.getElementById("btn-cam-flip-3d")?.addEventListener("click", () => cam3DViewer?.flip180());
   document.getElementById("btn-cam-reset-3d").addEventListener("click", () => cam3DViewer?.reset());
   document.getElementById("cam-garment").addEventListener("change", async (e) => {
     const found = state.clothing.find((c) => String(c.id) === e.target.value);
     if (found && cam3DViewer) {
-      cam3DViewer.setGarmentImage(await loadImage(found.src));
+      const { frontImg, backImg } = await loadGarmentPair(found);
+      cam3DViewer.setGarmentImages(frontImg, backImg);
     }
   });
   document.getElementById("btn-cam-capture").addEventListener("click", () => {
@@ -876,7 +929,8 @@ async function onCameraActivated() {
 
   const chosen = tops.find((t) => String(t.id) === sel.value);
   if (chosen && cam3DViewer) {
-    cam3DViewer.setGarmentImage(await loadImage(chosen.src));
+    const { frontImg, backImg } = await loadGarmentPair(chosen);
+    cam3DViewer.setGarmentImages(frontImg, backImg);
   }
 }
 
@@ -928,31 +982,36 @@ async function startCamera() {
         mctx.restore();
 
         state.camTick++;
-        if (state.camTick % 2 === 0 || !state.camLastPose) {
-          const detected = poseEngine.detectVideo(scratchMirrored, ts || performance.now(), scratchMirrored.width, scratchMirrored.height);
-          state.camLastPose = smoothLandmarks(state.camLastPose, detected, 0.56);
-        }
+        const detected = poseEngine.detectVideo(scratchMirrored, ts || performance.now(), scratchMirrored.width, scratchMirrored.height);
+        state.camLastPose = smoothLandmarks(state.camLastPose, detected, 0.62);
+
+        const viewSide = document.getElementById("cam-view-side")?.value || "AUTO";
+        const isBack = resolveIsBack(viewSide, state.camLastPose);
 
         const selectedId = document.getElementById("cam-garment").value;
         const garment = state.clothing.find((c) => String(c.id) === selectedId);
         let garmentImg = null;
         if (garment && document.getElementById("cam-chk-ar").checked) {
-          garmentImg = await loadImage(garment.src);
+          const { frontImg, backImg } = await loadGarmentPair(garment);
+          garmentImg = isBack ? backImg : frontImg;
         }
+        if (!state.camRunning) return;
 
         renderOverlayOnCanvas(camCanvas, scratchMirrored, state.camLastPose, garmentImg, garment, {
           scale: parseFloat(document.getElementById("cam-scale").value),
           depth: parseFloat(document.getElementById("cam-depth").value),
           mode3D: document.getElementById("cam-chk-3d").checked,
           showLandmarks: document.getElementById("cam-chk-pose").checked,
+          isBack,
           opacity: 1.0,
           mirrorSource: false
         });
 
         if (state.camLastPose) {
           cam3DViewer?.syncWithPose(state.camLastPose);
+          const sideLabel = isBack ? "BACK" : "FRONT";
           document.getElementById("cam-telemetry").textContent =
-            `Live 3D Telemetry: Shoulder ${Math.round(state.camLastPose.shoulderWidthPx)}px | Yaw ${state.camLastPose.bodyYawDeg.toFixed(1)}° | Tilt ${state.camLastPose.shoulderAngleDeg.toFixed(1)}° | Size ${state.camLastPose.recommendedSize} [${state.camLastPose.detectionMethod}]`;
+            `Live 3D Telemetry (${sideLabel}): Shoulder ${Math.round(state.camLastPose.shoulderWidthPx)}px | Yaw ${state.camLastPose.bodyYawDeg.toFixed(1)}° | Tilt ${state.camLastPose.shoulderAngleDeg.toFixed(1)}° | Size ${state.camLastPose.recommendedSize} [${state.camLastPose.detectionMethod}]`;
         }
       }
       state.camRafId = requestAnimationFrame(loop);

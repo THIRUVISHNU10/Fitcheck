@@ -1,20 +1,22 @@
-/* FitMirror AR Web Studio — Responsive Dark Navy, White, Purple & Pink Theme */
+/* FitMirror AR Web Studio — Light Fashion Studio Theme (Responsive Mobile & Desktop) */
 :root {
-  --bg: #0b1120;
-  --surface: #0f172a;
-  --panel: #111827;
-  --card: #162036;
-  --card-hover: #1b2844;
-  --border: #243047;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --subtext: #cbd5e1;
-  --purple: #8b5cf6;
-  --purple-dark: #7c3aed;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --panel: #ffffff;
+  --card: #f8fafc;
+  --card-hover: #f1f5f9;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --subtext: #475569;
+  --purple: #7c3aed;
+  --purple-dark: #6d28d9;
   --pink: #ec4899;
   --pink-dark: #db2777;
-  --danger: #f43f5e;
-  --cyan: #38bdf8;
+  --danger: #e11d48;
+  --cyan: #0284c7;
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 * {
@@ -45,7 +47,7 @@ button, input, select {
 /* ==================== AUTH SCREEN ==================== */
 .auth-screen {
   min-height: 100vh;
-  background: radial-gradient(circle at top right, #231740, var(--bg) 55%);
+  background: radial-gradient(circle at top right, #ede9fe 0%, #fdf2f8 38%, var(--bg) 78%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -61,30 +63,32 @@ button, input, select {
 }
 
 .auth-brand-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(49, 26, 78, 0.88));
-  border: 1px solid rgba(139, 92, 246, 0.38);
+  background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 65%, #fdf2f8 100%);
+  border: 1px solid rgba(124, 58, 237, 0.22);
   border-radius: 22px;
   padding: 32px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 18px;
+  box-shadow: var(--shadow);
 }
 
 .auth-form-card {
-  background: rgba(15, 23, 42, 0.96);
-  border: 1px solid rgba(236, 72, 153, 0.32);
+  background: #ffffff;
+  border: 1px solid rgba(236, 72, 153, 0.26);
   border-radius: 22px;
   padding: 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: var(--shadow);
 }
 
 .hero-title {
   font-size: clamp(1.9rem, 4vw, 2.5rem);
   font-weight: 800;
-  color: #fff;
+  color: var(--text);
 }
 
 .hero-subtitle {
@@ -98,14 +102,14 @@ button, input, select {
 }
 
 .feature-item {
-  background: rgba(15, 23, 42, 0.45);
-  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 10px 12px;
 }
 
 .feature-item strong {
-  color: #e9d5ff;
+  color: var(--purple-dark);
   display: block;
   font-size: 0.92rem;
 }
@@ -118,10 +122,10 @@ button, input, select {
 .tabs {
   display: flex;
   gap: 8px;
-  background: var(--surface);
+  background: #f1f5f9;
   padding: 5px;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-soft);
 }
 
 .tab-btn {
@@ -136,8 +140,8 @@ button, input, select {
 }
 
 .tab-btn.active {
-  background: var(--purple-dark);
-  color: #fff;
+  background: linear-gradient(90deg, var(--purple), var(--pink));
+  color: #ffffff;
 }
 
 .form-stack {
@@ -155,14 +159,14 @@ button, input, select {
 .field-group label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #334155;
 }
 
 .input, select {
   width: 100%;
-  background: #1e293b;
+  background: #ffffff;
   color: var(--text);
-  border: 1px solid #334155;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 9px 12px;
   outline: none;
@@ -170,6 +174,7 @@ button, input, select {
 
 .input:focus, select:focus {
   border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
 }
 
 .row-2 {
@@ -188,7 +193,7 @@ button, input, select {
   width: 248px;
   flex-shrink: 0;
   background: var(--surface);
-  border-right: 1px solid #1e293b;
+  border-right: 1px solid var(--border-soft);
   padding: 20px 14px;
   display: flex;
   flex-direction: column;
@@ -203,7 +208,7 @@ button, input, select {
 .sidebar-brand {
   font-size: 1.3rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--text);
 }
 
 .sidebar-sub {
@@ -229,13 +234,13 @@ button, input, select {
 }
 
 .nav-btn:hover {
-  background: rgba(139, 92, 246, 0.16);
-  color: #fff;
+  background: #ede9fe;
+  color: var(--purple-dark);
 }
 
 .nav-btn.active {
   background: linear-gradient(90deg, var(--purple), var(--pink));
-  color: #fff;
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -252,7 +257,7 @@ button, input, select {
 
 .topbar {
   background: var(--surface);
-  border-bottom: 1px solid #1e293b;
+  border-bottom: 1px solid var(--border-soft);
   padding: 12px 20px;
   display: flex;
   align-items: center;
@@ -273,6 +278,7 @@ button, input, select {
 .topbar-title {
   font-size: 1.15rem;
   font-weight: 700;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -289,7 +295,7 @@ button, input, select {
   display: none;
   background: var(--card);
   border: 1px solid var(--border);
-  color: #fff;
+  color: var(--text);
   border-radius: 10px;
   padding: 6px 11px;
   font-size: 1.1rem;
@@ -304,14 +310,15 @@ button, input, select {
 /* ==================== COMPONENTS ==================== */
 .card-panel {
   background: var(--panel);
-  border: 1px solid #1e293b;
+  border: 1px solid var(--border-soft);
   border-radius: 18px;
   padding: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 
 .hero-card {
-  background: linear-gradient(100deg, #1e293b, #2e1a47);
-  border: 1px solid rgba(139, 92, 246, 0.42);
+  background: linear-gradient(100deg, #ffffff 0%, #ede9fe 58%, #fce7f3 100%);
+  border: 1px solid rgba(124, 58, 237, 0.25);
   border-radius: 20px;
   padding: 22px;
   display: flex;
@@ -320,15 +327,15 @@ button, input, select {
 }
 
 .subpanel {
-  background: var(--surface);
-  border: 1px solid #1e293b;
+  background: var(--card);
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   padding: 12px;
 }
 
 .preview-stage {
-  background: #070b14;
-  border: 1px solid #23304a;
+  background: #eef2ff;
+  border: 1px solid var(--border);
   border-radius: 16px;
   display: flex;
   align-items: center;
@@ -353,16 +360,17 @@ button, input, select {
 }
 
 .kpi-card {
-  background: #131c31;
-  border: 1px solid rgba(139, 92, 246, 0.25);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
   border-radius: 16px;
   padding: 15px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 
 .kpi-value {
   font-size: 1.75rem;
   font-weight: 800;
-  color: #f472b6;
+  color: var(--pink-dark);
 }
 
 .modules-grid {
@@ -372,20 +380,21 @@ button, input, select {
 }
 
 .module-tile {
-  background: #131c31;
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
   border-radius: 16px;
   padding: 15px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .module-tile:hover {
   border-color: var(--purple);
   transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 .studio-split {
@@ -397,7 +406,7 @@ button, input, select {
 
 .camera-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 290px;
   gap: 14px;
   align-items: start;
 }
@@ -416,7 +425,7 @@ button, input, select {
 
 .garment-card {
   background: var(--card);
-  border: 1px solid #263552;
+  border: 1px solid var(--border-soft);
   border-radius: 14px;
   padding: 10px;
   display: flex;
@@ -425,15 +434,17 @@ button, input, select {
   gap: 7px;
   cursor: pointer;
   text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .garment-card:hover {
-  border-color: #a78bfa;
+  border-color: var(--purple);
+  background: var(--card-hover);
 }
 
 .garment-card.selected {
   border: 2px solid var(--pink);
-  background: #221b3a;
+  background: #fdf2f8;
 }
 
 .garment-thumb {
@@ -445,7 +456,7 @@ button, input, select {
 .garment-name {
   font-weight: 700;
   font-size: 0.88rem;
-  color: #fff;
+  color: var(--text);
 }
 
 .garment-meta {
@@ -462,13 +473,13 @@ button, input, select {
   height: 10px;
   border-radius: 50%;
   display: inline-block;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(15, 23, 42, 0.25);
 }
 
 .pill-accent {
-  background: linear-gradient(90deg, rgba(139, 92, 246, 0.32), rgba(236, 72, 153, 0.32));
-  border: 1px solid rgba(236, 72, 153, 0.55);
-  color: #f5d0fe;
+  background: linear-gradient(90deg, rgba(124, 58, 237, 0.14), rgba(236, 72, 153, 0.16));
+  border: 1px solid rgba(219, 39, 119, 0.35);
+  color: var(--purple-dark);
   padding: 4px 11px;
   border-radius: 999px;
   font-size: 0.76rem;
@@ -478,8 +489,9 @@ button, input, select {
 }
 
 .pill-subtle {
-  background: #1e293b;
-  color: #e2e8f0;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--border-soft);
   padding: 4px 11px;
   border-radius: 999px;
   font-size: 0.76rem;
@@ -488,8 +500,8 @@ button, input, select {
 }
 
 .telemetry-bar {
-  background: #141d31;
-  border: 1px solid #253352;
+  background: var(--card);
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   padding: 9px 12px;
   display: flex;
@@ -506,15 +518,15 @@ button, input, select {
 }
 
 .banner.info {
-  background: rgba(139, 92, 246, 0.16);
-  border: 1px solid rgba(139, 92, 246, 0.5);
-  color: #e9d5ff;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
 }
 
 .banner.error {
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.55);
-  color: #fecaca;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
 /* ==================== BUTTONS & CHIPS ==================== */
@@ -545,34 +557,35 @@ button, input, select {
 
 .btn-primary {
   background: linear-gradient(90deg, var(--purple-dark), var(--purple));
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-pink {
   background: linear-gradient(90deg, var(--pink-dark), var(--pink));
-  color: #fff;
+  color: #ffffff;
 }
 
 .btn-secondary {
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: #f1f5f9;
+  color: var(--text);
+  border: 1px solid var(--border);
 }
 
 .btn-secondary:hover {
   border-color: var(--purple);
+  background: #e2e8f0;
 }
 
 .btn-danger {
-  background: transparent;
-  color: #fda4af;
-  border: 1px solid rgba(244, 63, 94, 0.55);
+  background: #fff1f2;
+  color: var(--danger);
+  border: 1px solid #fda4af;
 }
 
 .btn-chip {
-  background: #1e293b;
+  background: #f1f5f9;
   color: var(--subtext);
-  border: 1px solid #334155;
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 5px 12px;
   font-size: 0.8rem;
@@ -581,7 +594,7 @@ button, input, select {
 
 .btn-chip.active {
   background: linear-gradient(90deg, var(--purple), var(--pink));
-  color: #fff;
+  color: #ffffff;
   border-color: transparent;
   font-weight: 700;
 }
@@ -605,7 +618,7 @@ button, input, select {
   align-items: center;
   gap: 6px;
   font-size: 0.84rem;
-  color: #e2e8f0;
+  color: #334155;
   cursor: pointer;
 }
 
@@ -617,7 +630,7 @@ button, input, select {
 
 .rec-card {
   background: var(--card);
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  border: 1px solid rgba(124, 58, 237, 0.22);
   border-radius: 16px;
   padding: 14px;
   display: grid;
@@ -641,7 +654,7 @@ button, input, select {
 .progress-track {
   width: 120px;
   height: 8px;
-  background: var(--surface);
+  background: #e2e8f0;
   border-radius: 999px;
   overflow: hidden;
 }
@@ -658,7 +671,7 @@ button, input, select {
 }
 
 .compare-box {
-  background: #070b14;
+  background: #eef2ff;
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 10px;
@@ -681,7 +694,7 @@ button, input, select {
 
 .saved-item {
   background: var(--card);
-  border: 1px solid #263552;
+  border: 1px solid var(--border-soft);
   border-radius: 12px;
   padding: 10px;
   display: flex;
@@ -708,7 +721,7 @@ button, input, select {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(2, 6, 23, 0.72);
+  background: rgba(15, 23, 42, 0.35);
   z-index: 35;
 }
 
