@@ -39,6 +39,7 @@ public class CollectionWardrobeController {
     private final boolean wardrobeMode;
     private final BorderPane root;
 
+    private String selectedGender = "ALL";
     private String selectedCategory = "ALL";
     private TextField searchField;
     private FlowPane itemsGrid;
@@ -100,15 +101,24 @@ public class CollectionWardrobeController {
 
         headerRow.getChildren().addAll(heading, searchField);
 
+        HBox genderBar = new HBox(8);
+        ToggleGroup genderGroup = new ToggleGroup();
+        genderBar.getChildren().addAll(
+                filterToggle("All", "ALL", genderGroup, true, true),
+                filterToggle("Men", "MEN", genderGroup, false, true),
+                filterToggle("Ladies", "LADIES", genderGroup, false, true)
+        );
+
         HBox categoryBar = new HBox(8);
         ToggleGroup catGroup = new ToggleGroup();
         categoryBar.getChildren().addAll(
-                catButton("All", "ALL", catGroup, true),
-                catButton("★ Favorites", "FAVORITES", catGroup, false),
-                catButton("T-Shirts", "TSHIRT", catGroup, false),
-                catButton("Shirts", "SHIRT", catGroup, false),
-                catButton("Jackets", "JACKET", catGroup, false),
-                catButton("Trousers", "TROUSERS", catGroup, false)
+                filterToggle("All Categories", "ALL", catGroup, true, false),
+                filterToggle("★ Favorites", "FAVORITES", catGroup, false, false),
+                filterToggle("T-Shirts", "TSHIRT", catGroup, false, false),
+                filterToggle("Shirts", "SHIRT", catGroup, false, false),
+                filterToggle("Jackets", "JACKET", catGroup, false, false),
+                filterToggle("Dresses", "DRESS", catGroup, false, false),
+                filterToggle("Bottoms / Pants", "TROUSERS", catGroup, false, false)
         );
 
         statusBanner = new Label();
@@ -124,7 +134,7 @@ public class CollectionWardrobeController {
         scroll.getStyleClass().add("transparent-scroll");
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
-        mainCol.getChildren().addAll(headerRow, categoryBar, statusBanner, scroll);
+        mainCol.getChildren().addAll(headerRow, genderBar, categoryBar, statusBanner, scroll);
         pane.setCenter(mainCol);
 
         if (wardrobeMode) {
@@ -155,7 +165,7 @@ public class CollectionWardrobeController {
         customNameField.getStyleClass().add("modern-input");
 
         customTypeBox = new ComboBox<>();
-        customTypeBox.getItems().addAll("TSHIRT", "SHIRT", "JACKET", "TROUSERS");
+        customTypeBox.getItems().addAll("TSHIRT", "SHIRT", "JACKET", "DRESS", "TROUSERS");
         customTypeBox.setValue("TSHIRT");
         customTypeBox.setMaxWidth(Double.MAX_VALUE);
 
@@ -234,13 +244,17 @@ public class CollectionWardrobeController {
         return side;
     }
 
-    private ToggleButton catButton(String label, String code, ToggleGroup group, boolean selected) {
+    private ToggleButton filterToggle(String label, String code, ToggleGroup group, boolean selected, boolean isGender) {
         ToggleButton btn = new ToggleButton(label);
         btn.setToggleGroup(group);
         btn.setSelected(selected);
         btn.getStyleClass().add("filter-chip");
         btn.setOnAction(e -> {
-            selectedCategory = code;
+            if (isGender) {
+                selectedGender = code;
+            } else {
+                selectedCategory = code;
+            }
             refreshCatalogGrid();
         });
         return btn;
@@ -250,7 +264,7 @@ public class CollectionWardrobeController {
         itemsGrid.getChildren().clear();
         try {
             int uid = getCurrentUserId();
-            List<Clothing> list = context.getWardrobeService().filterClothing(uid, selectedCategory, searchField.getText());
+            List<Clothing> list = context.getWardrobeService().filterClothing(uid, selectedGender, selectedCategory, searchField.getText());
             if (list.isEmpty()) {
                 Label empty = new Label("No garments matched your filter/search.");
                 empty.getStyleClass().add("muted-caption");
@@ -292,12 +306,10 @@ public class CollectionWardrobeController {
         HBox actions = new HBox(6);
         actions.setAlignment(Pos.CENTER);
 
-        if (item.isUpperBodyGarment()) {
-            Button tryBtn = new Button("Try in AR");
-            tryBtn.getStyleClass().add("btn-primary-small");
-            tryBtn.setOnAction(e -> onTryGarmentInAr.accept(item));
-            actions.getChildren().add(tryBtn);
-        }
+        Button tryBtn = new Button("Try in AR");
+        tryBtn.getStyleClass().add("btn-primary-small");
+        tryBtn.setOnAction(e -> onTryGarmentInAr.accept(item));
+        actions.getChildren().add(tryBtn);
 
         Button favBtn = new Button(item.isFavorite() ? "★" : "☆");
         favBtn.getStyleClass().add("btn-secondary-small");

@@ -287,10 +287,17 @@
               <h3>Outfit Selection Panel</h3>
               <div id="tryon-active-garment" class="pill-subtle">Active: None</div>
               <div class="toolbar">
-                <button class="btn-chip active" data-tryon-cat="ALL">All</button>
-                <button class="btn-chip" data-tryon-cat="TSHIRT">T-Shirts</button>
-                <button class="btn-chip" data-tryon-cat="SHIRT">Shirts</button>
-                <button class="btn-chip" data-tryon-cat="JACKET">Jackets</button>
+                <button class="btn-chip active" data-tryon-gender="ALL" type="button">All Wear</button>
+                <button class="btn-chip" data-tryon-gender="MEN" type="button">Men</button>
+                <button class="btn-chip" data-tryon-gender="LADIES" type="button">Ladies</button>
+              </div>
+              <div class="toolbar">
+                <button class="btn-chip active" data-tryon-cat="ALL" type="button">All</button>
+                <button class="btn-chip" data-tryon-cat="TSHIRT" type="button">T-Shirts</button>
+                <button class="btn-chip" data-tryon-cat="SHIRT" type="button">Shirts</button>
+                <button class="btn-chip" data-tryon-cat="JACKET" type="button">Jackets</button>
+                <button class="btn-chip" data-tryon-cat="DRESS" type="button">Dresses</button>
+                <button class="btn-chip" data-tryon-cat="TROUSERS" type="button">Bottoms / Pants</button>
               </div>
               <div id="tryon-garment-grid" class="garment-grid" style="max-height: 330px; overflow-y: auto; padding-right: 4px;"></div>
 
@@ -323,7 +330,18 @@
             </div>
 
             <div class="telemetry-bar">
-              <select id="cam-garment" style="width: 220px;"></select>
+              <div class="toolbar" style="gap:5px;">
+                <button class="btn-chip active" data-cam-gender="ALL" type="button">All</button>
+                <button class="btn-chip" data-cam-gender="MEN" type="button">Men</button>
+                <button class="btn-chip" data-cam-gender="LADIES" type="button">Ladies</button>
+              </div>
+              <select id="cam-cat-filter" style="width: auto;">
+                <option value="ALL">Category: All</option>
+                <option value="TOPS">Tops (Tees, Shirts, Jackets)</option>
+                <option value="DRESS">Ladies Dresses / Ethnic</option>
+                <option value="TROUSERS">Bottoms / Pants</option>
+              </select>
+              <select id="cam-garment" style="width: 230px;"></select>
               <select id="cam-view-side" style="width: auto;">
                 <option value="AUTO">View: Auto (Front/Back)</option>
                 <option value="FRONT">View: Front</option>
@@ -375,12 +393,18 @@
               <input id="col-search" class="input" type="search" placeholder="Search by name, color, style, occasion..." style="max-width: 300px;" />
             </div>
             <div class="toolbar">
-              <button class="btn-chip active" data-col-cat="ALL">All</button>
-              <button class="btn-chip" data-col-cat="FAVORITES">★ Favorites</button>
-              <button class="btn-chip" data-col-cat="TSHIRT">T-Shirts</button>
-              <button class="btn-chip" data-col-cat="SHIRT">Shirts</button>
-              <button class="btn-chip" data-col-cat="JACKET">Jackets</button>
-              <button class="btn-chip" data-col-cat="TROUSERS">Trousers</button>
+              <button class="btn-chip active" data-col-gender="ALL" type="button">All</button>
+              <button class="btn-chip" data-col-gender="MEN" type="button">Men</button>
+              <button class="btn-chip" data-col-gender="LADIES" type="button">Ladies</button>
+            </div>
+            <div class="toolbar">
+              <button class="btn-chip active" data-col-cat="ALL" type="button">All Categories</button>
+              <button class="btn-chip" data-col-cat="FAVORITES" type="button">★ Favorites</button>
+              <button class="btn-chip" data-col-cat="TSHIRT" type="button">T-Shirts</button>
+              <button class="btn-chip" data-col-cat="SHIRT" type="button">Shirts</button>
+              <button class="btn-chip" data-col-cat="JACKET" type="button">Jackets</button>
+              <button class="btn-chip" data-col-cat="DRESS" type="button">Dresses</button>
+              <button class="btn-chip" data-col-cat="TROUSERS" type="button">Bottoms / Pants</button>
             </div>
             <div id="col-grid" class="garment-grid-lg"></div>
           </div>
@@ -431,12 +455,18 @@
                 <input id="war-search" class="input" type="search" placeholder="Search wardrobe..." style="max-width: 240px;" />
               </div>
               <div class="toolbar">
-                <button class="btn-chip active" data-war-cat="ALL">All</button>
-                <button class="btn-chip" data-war-cat="FAVORITES">★ Favorites</button>
-                <button class="btn-chip" data-war-cat="TSHIRT">T-Shirts</button>
-                <button class="btn-chip" data-war-cat="SHIRT">Shirts</button>
-                <button class="btn-chip" data-war-cat="JACKET">Jackets</button>
-                <button class="btn-chip" data-war-cat="TROUSERS">Trousers</button>
+                <button class="btn-chip active" data-war-gender="ALL" type="button">All</button>
+                <button class="btn-chip" data-war-gender="MEN" type="button">Men</button>
+                <button class="btn-chip" data-war-gender="LADIES" type="button">Ladies</button>
+              </div>
+              <div class="toolbar">
+                <button class="btn-chip active" data-war-cat="ALL" type="button">All</button>
+                <button class="btn-chip" data-war-cat="FAVORITES" type="button">★ Favorites</button>
+                <button class="btn-chip" data-war-cat="TSHIRT" type="button">T-Shirts</button>
+                <button class="btn-chip" data-war-cat="SHIRT" type="button">Shirts</button>
+                <button class="btn-chip" data-war-cat="JACKET" type="button">Jackets</button>
+                <button class="btn-chip" data-war-cat="DRESS" type="button">Dresses</button>
+                <button class="btn-chip" data-war-cat="TROUSERS" type="button">Bottoms / Pants</button>
               </div>
               <div id="war-status" class="banner info hidden"></div>
               <div id="war-grid" class="garment-grid-lg"></div>
@@ -451,7 +481,12 @@
                     <option value="TSHIRT">T-Shirt</option>
                     <option value="SHIRT">Shirt</option>
                     <option value="JACKET">Jacket</option>
-                    <option value="TROUSERS">Trousers</option>
+                    <option value="DRESS">Dress / Ethnic</option>
+                    <option value="TROUSERS">Bottoms / Pants</option>
+                  </select>
+                  <select id="cust-gender">
+                    <option value="MEN">Men</option>
+                    <option value="LADIES">Ladies</option>
                   </select>
                   <select id="cust-occasion">
                     <option>Casual</option><option>Formal</option><option>Party</option>

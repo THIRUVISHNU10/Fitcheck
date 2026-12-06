@@ -69,6 +69,7 @@ public class TryOnStudioController {
     private Garment3DView garment3DView;
 
     private FlowPane garmentCardsPane;
+    private String activeGenderFilter = "ALL";
     private String activeCategoryFilter = "ALL";
     private boolean comparisonMode = false;
     private boolean beforeAfterMode = false;
@@ -265,13 +266,23 @@ public class TryOnStudioController {
         selectedGarmentLabel.getStyleClass().add("pill-subtle");
         selectedGarmentLabel.setWrapText(true);
 
-        HBox filterRow = new HBox(6);
+        HBox genderRow = new HBox(6);
+        ToggleGroup genderGroup = new ToggleGroup();
+        genderRow.getChildren().addAll(
+                createGenderChip("All Wear", "ALL", genderGroup, true),
+                createGenderChip("Men", "MEN", genderGroup, false),
+                createGenderChip("Ladies", "LADIES", genderGroup, false)
+        );
+
+        FlowPane filterRow = new FlowPane(6, 6);
         ToggleGroup filterGroup = new ToggleGroup();
         filterRow.getChildren().addAll(
                 createFilterChip("All", "ALL", filterGroup, true),
                 createFilterChip("T-Shirts", "TSHIRT", filterGroup, false),
                 createFilterChip("Shirts", "SHIRT", filterGroup, false),
-                createFilterChip("Jackets", "JACKET", filterGroup, false)
+                createFilterChip("Jackets", "JACKET", filterGroup, false),
+                createFilterChip("Dresses", "DRESS", filterGroup, false),
+                createFilterChip("Pants", "TROUSERS", filterGroup, false)
         );
 
         garmentCardsPane = new FlowPane(10, 10);
@@ -323,10 +334,22 @@ public class TryOnStudioController {
                 resetFitBtn
         );
 
-        rightPanel.getChildren().addAll(rightTitle, selectedGarmentLabel, filterRow, cardsScroll, adjustBox);
+        rightPanel.getChildren().addAll(rightTitle, selectedGarmentLabel, genderRow, filterRow, cardsScroll, adjustBox);
         pane.setRight(rightPanel);
 
         return pane;
+    }
+
+    private ToggleButton createGenderChip(String title, String code, ToggleGroup group, boolean selected) {
+        ToggleButton tb = new ToggleButton(title);
+        tb.setToggleGroup(group);
+        tb.setSelected(selected);
+        tb.getStyleClass().add("filter-chip");
+        tb.setOnAction(e -> {
+            activeGenderFilter = code;
+            refreshCatalog();
+        });
+        return tb;
     }
 
     private ToggleButton createFilterChip(String title, String code, ToggleGroup group, boolean selected) {
@@ -363,8 +386,11 @@ public class TryOnStudioController {
         try {
             int userId = context.getAuthenticationService().getCurrentUser() != null
                     ? context.getAuthenticationService().getCurrentUser().getId() : 1;
-            List<Clothing> tops = context.getWardrobeService().getUpperBodyClothing(userId);
-            for (Clothing item : tops) {
+            List<Clothing> all = context.getWardrobeService().getAllClothing(userId);
+            for (Clothing item : all) {
+                if (!"ALL".equals(activeGenderFilter) && !item.getGender().equalsIgnoreCase(activeGenderFilter)) {
+                    continue;
+                }
                 if (!"ALL".equals(activeCategoryFilter) && !item.getTypeCode().equalsIgnoreCase(activeCategoryFilter)) {
                     continue;
                 }
@@ -459,6 +485,7 @@ public class TryOnStudioController {
         Clothing garment = context.getActiveSelectedTop();
         if (garment3DView != null && garment3DView.isVisible()) {
             garment3DView.setGarment(garment);
+            garment3DView.setTuning(scaleSlider.getValue(), depthSlider.getValue());
             garment3DView.syncWithPose(pose);
         }
         FitAdjustments adj = new FitAdjustments(

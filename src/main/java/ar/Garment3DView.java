@@ -42,6 +42,7 @@ public class Garment3DView extends VBox {
 
     private MeshView frontShell;
     private MeshView backShell;
+    private Group garmentGroup;
     private PhongMaterial frontMaterial;
     private PhongMaterial backMaterial;
     private Label captionLabel;
@@ -119,7 +120,7 @@ public class Garment3DView extends VBox {
         backShell.setDrawMode(DrawMode.FILL);
         backShell.setCullFace(CullFace.BACK);
 
-        Group garmentGroup = new Group(frontShell, backShell);
+        garmentGroup = new Group(frontShell, backShell);
         garmentGroup.getTransforms().addAll(rotateY, rotateX, rotateZ);
 
         AmbientLight ambient = new AmbientLight(Color.rgb(215, 215, 225));
@@ -217,9 +218,22 @@ public class Garment3DView extends VBox {
         return mesh;
     }
 
+    public void setTuning(double widthScale, double depthScale) {
+        if (garmentGroup == null) {
+            return;
+        }
+        garmentGroup.setScaleX(Math.max(0.7, Math.min(1.4, widthScale)));
+        garmentGroup.setScaleZ(Math.max(0.25, Math.min(1.6, depthScale)));
+    }
+
     public void setGarment(Clothing garment) {
         if (garment == null || frontMaterial == null) {
             return;
+        }
+        if (garmentGroup != null) {
+            double hScale = "DRESS".equals(garment.getTypeCode()) ? 1.14
+                    : "TROUSERS".equals(garment.getTypeCode()) ? 1.10 : 1.0;
+            garmentGroup.setScaleY(hScale);
         }
         Image frontTex = ImageFxConverter.loadFxImage(garment.getImagePath(), garment.isResourceAsset());
         Image backTex = ImageFxConverter.loadFxImage(garment.getBackImagePath(), garment.isResourceAsset());

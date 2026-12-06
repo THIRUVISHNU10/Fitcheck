@@ -3,6 +3,7 @@ package service;
 import ai.ImageProcessor;
 import database.DatabaseManager;
 import model.Clothing;
+import model.Dress;
 import model.Jacket;
 import model.Outfit;
 import model.Shirt;
@@ -56,10 +57,17 @@ public class WardrobeService {
 
     public List<Clothing> filterClothing(int userId, String categoryFilter, String searchQuery)
             throws DatabaseException {
+        return filterClothing(userId, "ALL", categoryFilter, searchQuery);
+    }
+
+    public List<Clothing> filterClothing(int userId, String genderFilter, String categoryFilter, String searchQuery)
+            throws DatabaseException {
+        String gen = genderFilter == null ? "ALL" : genderFilter.trim().toUpperCase(Locale.ROOT);
         String cat = categoryFilter == null ? "ALL" : categoryFilter.trim().toUpperCase(Locale.ROOT);
         String query = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
 
         return getAllClothing(userId).stream()
+                .filter(item -> "ALL".equals(gen) || gen.isEmpty() || item.getGender().equalsIgnoreCase(gen))
                 .filter(item -> matchesCategory(item, cat))
                 .filter(item -> matchesQuery(item, query))
                 .collect(Collectors.toList());
@@ -72,7 +80,8 @@ public class WardrobeService {
             case "SHIRTS", "SHIRT" -> "SHIRT".equals(item.getTypeCode());
             case "T-SHIRTS", "TSHIRTS", "TSHIRT" -> "TSHIRT".equals(item.getTypeCode());
             case "JACKETS", "JACKET" -> "JACKET".equals(item.getTypeCode());
-            case "TROUSERS", "PANTS" -> "TROUSERS".equals(item.getTypeCode());
+            case "DRESSES", "DRESS" -> "DRESS".equals(item.getTypeCode());
+            case "TROUSERS", "PANTS", "BOTTOMS", "BOTTOMS / PANTS" -> "TROUSERS".equals(item.getTypeCode());
             default -> item.getOccasion().equalsIgnoreCase(cat);
         };
     }
@@ -117,6 +126,8 @@ public class WardrobeService {
                         dest.toAbsolutePath().toString(), false, collarRatio, shoulderSpanRatio, 1.0, false, true, "Custom Collar");
                 case "JACKET" -> new Jacket(0, name.trim(), cleanColor, normalizedHex, cleanStyle, cleanOccasion,
                         dest.toAbsolutePath().toString(), false, collarRatio, shoulderSpanRatio, 1.0, false, true, "Custom Outerwear");
+                case "DRESS" -> new Dress(0, name.trim(), cleanColor, normalizedHex, cleanStyle, cleanOccasion,
+                        dest.toAbsolutePath().toString(), false, collarRatio, shoulderSpanRatio, 1.0, false, true, "Custom Dress");
                 case "TROUSERS" -> new Trousers(0, name.trim(), cleanColor, normalizedHex, cleanStyle, cleanOccasion,
                         dest.toAbsolutePath().toString(), false, 0.05, 0.80, 1.0, false, true, "Custom Fit");
                 default -> new TShirt(0, name.trim(), cleanColor, normalizedHex, cleanStyle, cleanOccasion,

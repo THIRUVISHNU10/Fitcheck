@@ -7,30 +7,39 @@ import {
 
 // ==================== CATALOG SEED ====================
 const DEFAULT_CATALOG = [
-  { id: 1, name: "Obsidian Black Crew Tee", type: "TSHIRT", colorName: "Black", colorHex: "#18181B", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/tshirt_obsidian_crew.png", backSrc: "./assets/clothing/tshirt_obsidian_crew_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
-  { id: 2, name: "Soft Lavender Essential Tee", type: "TSHIRT", colorName: "Lavender", colorHex: "#A78BFA", style: "Minimalist", occasion: "Casual", src: "./assets/clothing/tshirt_lavender_oversize.png", backSrc: "./assets/clothing/tshirt_lavender_oversize_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.04, favorite: true, custom: false },
-  { id: 3, name: "Crimson Pulse Athletic Tee", type: "TSHIRT", colorName: "Crimson", colorHex: "#E11D48", style: "Sporty", occasion: "Party", src: "./assets/clothing/tshirt_crimson_sport.png", backSrc: "./assets/clothing/tshirt_crimson_sport_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.52, fitDefault: 0.98, favorite: false, custom: false },
-  { id: 4, name: "Ivory Studio Knit Tee", type: "TSHIRT", colorName: "White", colorHex: "#F8FAFC", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_ivory_minimal.png", backSrc: "./assets/clothing/tshirt_ivory_minimal_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: false, custom: false },
+  { id: 1, name: "Obsidian Black Crew Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "Black", colorHex: "#18181B", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/tshirt_obsidian_crew.png", backSrc: "./assets/clothing/tshirt_obsidian_crew_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
+  { id: 2, name: "Soft Lavender Essential Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "Lavender", colorHex: "#A78BFA", style: "Minimalist", occasion: "Casual", src: "./assets/clothing/tshirt_lavender_oversize.png", backSrc: "./assets/clothing/tshirt_lavender_oversize_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.04, favorite: true, custom: false },
+  { id: 3, name: "Crimson Pulse Athletic Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "Crimson", colorHex: "#E11D48", style: "Sporty", occasion: "Party", src: "./assets/clothing/tshirt_crimson_sport.png", backSrc: "./assets/clothing/tshirt_crimson_sport_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.52, fitDefault: 0.98, favorite: false, custom: false },
+  { id: 4, name: "Ivory Studio Knit Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "White", colorHex: "#F8FAFC", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_ivory_minimal.png", backSrc: "./assets/clothing/tshirt_ivory_minimal_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: false, custom: false },
 
-  { id: 5, name: "Midnight Navy Oxford Shirt", type: "SHIRT", colorName: "Navy", colorHex: "#1E3A8A", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/shirt_navy_oxford.png", backSrc: "./assets/clothing/shirt_navy_oxford_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
-  { id: 6, name: "Sky Mist Linen Shirt", type: "SHIRT", colorName: "Sky Blue", colorHex: "#38BDF8", style: "Tailored", occasion: "Casual", src: "./assets/clothing/shirt_sky_linen.png", backSrc: "./assets/clothing/shirt_sky_linen_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: false, custom: false },
-  { id: 7, name: "Velvet Plum Evening Shirt", type: "SHIRT", colorName: "Plum", colorHex: "#7E22CE", style: "Evening", occasion: "Party", src: "./assets/clothing/shirt_plum_party.png", backSrc: "./assets/clothing/shirt_plum_party_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.04, favorite: false, custom: false },
+  { id: 5, name: "Midnight Navy Oxford Shirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Navy", colorHex: "#1E3A8A", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/shirt_navy_oxford.png", backSrc: "./assets/clothing/shirt_navy_oxford_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
+  { id: 6, name: "Sky Mist Linen Shirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Sky Blue", colorHex: "#38BDF8", style: "Tailored", occasion: "Casual", src: "./assets/clothing/shirt_sky_linen.png", backSrc: "./assets/clothing/shirt_sky_linen_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: false, custom: false },
+  { id: 7, name: "Velvet Plum Evening Shirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Plum", colorHex: "#7E22CE", style: "Evening", occasion: "Party", src: "./assets/clothing/shirt_plum_party.png", backSrc: "./assets/clothing/shirt_plum_party_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.04, favorite: false, custom: false },
 
-  { id: 8, name: "Tailored Charcoal Blazer", type: "JACKET", colorName: "Charcoal", colorHex: "#334155", style: "Executive", occasion: "Formal", src: "./assets/clothing/jacket_charcoal_blazer.png", backSrc: "./assets/clothing/jacket_charcoal_blazer_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.13, favorite: true, custom: false },
-  { id: 9, name: "Indigo Heritage Denim Jacket", type: "JACKET", colorName: "Indigo", colorHex: "#3730A3", style: "Urban", occasion: "Casual", src: "./assets/clothing/jacket_denim_indigo.png", backSrc: "./assets/clothing/jacket_denim_indigo_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: false, custom: false },
-  { id: 10, name: "Rose-Burgundy Satin Bomber", type: "JACKET", colorName: "Burgundy", colorHex: "#9D174D", style: "Trendy", occasion: "Party", src: "./assets/clothing/jacket_burgundy_bomber.png", backSrc: "./assets/clothing/jacket_burgundy_bomber_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.56, fitDefault: 1.15, favorite: false, custom: false },
+  { id: 8, name: "Tailored Charcoal Blazer", type: "JACKET", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Charcoal", colorHex: "#334155", style: "Executive", occasion: "Formal", src: "./assets/clothing/jacket_charcoal_blazer.png", backSrc: "./assets/clothing/jacket_charcoal_blazer_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.54, fitDefault: 1.13, favorite: true, custom: false },
+  { id: 9, name: "Indigo Heritage Denim Jacket", type: "JACKET", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Indigo", colorHex: "#3730A3", style: "Urban", occasion: "Casual", src: "./assets/clothing/jacket_denim_indigo.png", backSrc: "./assets/clothing/jacket_denim_indigo_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: false, custom: false },
+  { id: 10, name: "Rose-Burgundy Satin Bomber", type: "JACKET", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Burgundy", colorHex: "#9D174D", style: "Trendy", occasion: "Party", src: "./assets/clothing/jacket_burgundy_bomber.png", backSrc: "./assets/clothing/jacket_burgundy_bomber_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.56, fitDefault: 1.15, favorite: false, custom: false },
 
-  { id: 11, name: "Slate Charcoal Tailored Chinos", type: "TROUSERS", colorName: "Charcoal", colorHex: "#334155", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/trouser_charcoal_chino.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
-  { id: 12, name: "Deep Indigo Selvedge Jeans", type: "TROUSERS", colorName: "Indigo", colorHex: "#1E3A8A", style: "Urban", occasion: "Casual", src: "./assets/clothing/trouser_indigo_denim.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: true, custom: false },
-  { id: 13, name: "Sand Beige Pleated Trousers", type: "TROUSERS", colorName: "Beige", colorHex: "#D6C5A9", style: "Classic", occasion: "Formal", src: "./assets/clothing/trouser_beige_tailored.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
-  { id: 14, name: "Jet Black Evening Trousers", type: "TROUSERS", colorName: "Black", colorHex: "#111827", style: "Evening", occasion: "Party", src: "./assets/clothing/trouser_black_slim.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
+  { id: 11, name: "Slate Charcoal Tailored Chinos", type: "TROUSERS", gender: "MEN", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Charcoal", colorHex: "#334155", style: "Smart Casual", occasion: "Formal", src: "./assets/clothing/trouser_charcoal_chino.png", backSrc: "./assets/clothing/trouser_charcoal_chino_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
+  { id: 12, name: "Slim Fit Indigo Jeans", type: "TROUSERS", gender: "MEN", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Indigo", colorHex: "#1E3A8A", style: "Urban", occasion: "Casual", src: "./assets/clothing/trouser_indigo_denim.png", backSrc: "./assets/clothing/trouser_indigo_denim_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: true, custom: false },
+  { id: 13, name: "Sand Beige Pleated Trousers", type: "TROUSERS", gender: "MEN", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Beige", colorHex: "#D6C5A9", style: "Classic", occasion: "Formal", src: "./assets/clothing/trouser_beige_tailored.png", backSrc: "./assets/clothing/trouser_beige_tailored_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
+  { id: 14, name: "Jet Black Evening Trousers", type: "TROUSERS", gender: "MEN", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Black", colorHex: "#111827", style: "Evening", occasion: "Party", src: "./assets/clothing/trouser_black_slim.png", backSrc: "./assets/clothing/trouser_black_slim_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.0, favorite: false, custom: false },
 
-  { id: 15, name: "Sage Relaxed Polo Tee", type: "TSHIRT", colorName: "Sage", colorHex: "#6B9080", style: "Casual", occasion: "Casual", src: "./assets/clothing/tshirt_sage_relaxed.png", backSrc: "./assets/clothing/tshirt_sage_relaxed_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.02, favorite: false, custom: false },
-  { id: 16, name: "Breton Navy Striped Tee", type: "TSHIRT", colorName: "Navy Stripe", colorHex: "#1E3A8A", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_navy_stripe.png", backSrc: "./assets/clothing/tshirt_navy_stripe_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
-  { id: 17, name: "Crisp White Poplin Dress Shirt", type: "SHIRT", colorName: "White", colorHex: "#F8FAFC", style: "Executive", occasion: "Formal", src: "./assets/clothing/shirt_white_poplin.png", backSrc: "./assets/clothing/shirt_white_poplin_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
-  { id: 18, name: "Crimson Tartan Flannel Shirt", type: "SHIRT", colorName: "Crimson", colorHex: "#B91C1C", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/shirt_flannel_check.png", backSrc: "./assets/clothing/shirt_flannel_check_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.06, favorite: false, custom: false },
-  { id: 19, name: "Olive Twill Utility Overshirt", type: "SHIRT", colorName: "Olive", colorHex: "#556B4A", style: "Urban", occasion: "Casual", src: "./assets/clothing/shirt_olive_overshirt.png", backSrc: "./assets/clothing/shirt_olive_overshirt_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.07, favorite: false, custom: false },
-  { id: 20, name: "Matte Black Leather Jacket", type: "JACKET", colorName: "Black", colorHex: "#1F2937", style: "Biker", occasion: "Party", src: "./assets/clothing/jacket_black_leather.png", backSrc: "./assets/clothing/jacket_black_leather_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: true, custom: false }
+  { id: 15, name: "Sage Relaxed Polo Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "Sage", colorHex: "#6B9080", style: "Casual", occasion: "Casual", src: "./assets/clothing/tshirt_sage_relaxed.png", backSrc: "./assets/clothing/tshirt_sage_relaxed_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.02, favorite: false, custom: false },
+  { id: 16, name: "Breton Navy Striped Tee", type: "TSHIRT", gender: "MEN", sleeveType: "HALF", garmentLength: "STANDARD", colorName: "Navy Stripe", colorHex: "#1E3A8A", style: "Classic", occasion: "Casual", src: "./assets/clothing/tshirt_navy_stripe.png", backSrc: "./assets/clothing/tshirt_navy_stripe_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.53, fitDefault: 1.00, favorite: true, custom: false },
+  { id: 17, name: "Crisp White Poplin Dress Shirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "White", colorHex: "#F8FAFC", style: "Executive", occasion: "Formal", src: "./assets/clothing/shirt_white_poplin.png", backSrc: "./assets/clothing/shirt_white_poplin_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.05, favorite: true, custom: false },
+  { id: 18, name: "Crimson Tartan Flannel Shirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Crimson", colorHex: "#B91C1C", style: "Streetwear", occasion: "Casual", src: "./assets/clothing/shirt_flannel_check.png", backSrc: "./assets/clothing/shirt_flannel_check_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.06, favorite: false, custom: false },
+  { id: 19, name: "Olive Twill Utility Overshirt", type: "SHIRT", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Olive", colorHex: "#556B4A", style: "Urban", occasion: "Casual", src: "./assets/clothing/shirt_olive_overshirt.png", backSrc: "./assets/clothing/shirt_olive_overshirt_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.52, fitDefault: 1.07, favorite: false, custom: false },
+  { id: 20, name: "Matte Black Leather Jacket", type: "JACKET", gender: "MEN", sleeveType: "FULL", garmentLength: "STANDARD", colorName: "Black", colorHex: "#1F2937", style: "Biker", occasion: "Party", src: "./assets/clothing/jacket_black_leather.png", backSrc: "./assets/clothing/jacket_black_leather_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.55, fitDefault: 1.14, favorite: true, custom: false },
+  { id: 21, name: "Olive Ripstop Cargo Pants", type: "TROUSERS", gender: "MEN", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Olive", colorHex: "#556B4A", style: "Utility", occasion: "Casual", src: "./assets/clothing/trouser_cargo_olive.png", backSrc: "./assets/clothing/trouser_cargo_olive_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.03, favorite: false, custom: false },
+
+  // Dedicated Ladies Tab & Dresses + Bottoms Collection
+  { id: 22, name: "Burgundy A-Line Midi Dress", type: "DRESS", gender: "LADIES", sleeveType: "HALF", garmentLength: "MIDI", colorName: "Burgundy", colorHex: "#9D174D", style: "Chic", occasion: "Formal", src: "./assets/clothing/dress_burgundy_midi.png", backSrc: "./assets/clothing/dress_burgundy_midi_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.47, fitDefault: 1.02, favorite: true, custom: false },
+  { id: 23, name: "Sunburst Floral Sundress", type: "DRESS", gender: "LADIES", sleeveType: "SLEEVELESS", garmentLength: "MIDI", colorName: "Yellow", colorHex: "#EAB308", style: "Resort", occasion: "Casual", src: "./assets/clothing/dress_floral_sun.png", backSrc: "./assets/clothing/dress_floral_sun_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.39, fitDefault: 1.00, favorite: true, custom: false },
+  { id: 24, name: "Emerald Satin Evening Gown", type: "DRESS", gender: "LADIES", sleeveType: "SLEEVELESS", garmentLength: "MAXI", colorName: "Emerald", colorHex: "#059669", style: "Evening", occasion: "Party", src: "./assets/clothing/dress_emerald_gown.png", backSrc: "./assets/clothing/dress_emerald_gown_back.png", collarRatio: 0.12, shoulderSpanRatio: 0.39, fitDefault: 1.03, favorite: true, custom: false },
+  { id: 25, name: "Royal Indigo Embroidered Kurti", type: "DRESS", gender: "LADIES", sleeveType: "FULL", garmentLength: "KNEE", colorName: "Indigo", colorHex: "#3730A3", style: "Ethnic", occasion: "Casual", src: "./assets/clothing/dress_indigo_kurti.png", backSrc: "./assets/clothing/dress_indigo_kurti_back.png", collarRatio: 0.11, shoulderSpanRatio: 0.47, fitDefault: 1.02, favorite: false, custom: false },
+  { id: 26, name: "High-Rise Women's Slim Jeans", type: "TROUSERS", gender: "LADIES", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Royal Blue", colorHex: "#2563EB", style: "Chic", occasion: "Casual", src: "./assets/clothing/womens_slim_jeans.png", backSrc: "./assets/clothing/womens_slim_jeans_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.00, favorite: false, custom: false },
+  { id: 27, name: "Rose Pearl Silk Palazzo Pants", type: "TROUSERS", gender: "LADIES", sleeveType: "NONE", garmentLength: "STANDARD", colorName: "Rose", colorHex: "#DB2777", style: "Resort", occasion: "Party", src: "./assets/clothing/womens_palazzo.png", backSrc: "./assets/clothing/womens_palazzo_back.png", collarRatio: 0.05, shoulderSpanRatio: 0.80, fitDefault: 1.05, favorite: true, custom: false }
 ];
 
 const KEYS = {
@@ -104,8 +113,13 @@ const state = {
   compareABMode: false,
   beforeAfterMode: false,
   tryonCategory: "ALL",
+  tryonGender: "ALL",
   colCategory: "ALL",
+  colGender: "ALL",
   warCategory: "ALL",
+  warGender: "ALL",
+  camGender: "ALL",
+  camCategory: "ALL",
   camStream: null,
   camRunning: false,
   camRafId: null,
@@ -190,14 +204,29 @@ async function seedStorage() {
     writeJson(KEYS.CLOTHING, DEFAULT_CATALOG);
     return;
   }
-  // Merge new built-in garments and backfill backSrc for returning users
+  // Merge new built-in garments and backfill gender, sleeveType, garmentLength & backSrc for returning users
   const byId = new Map(DEFAULT_CATALOG.map((item) => [item.id, item]));
   let updated = false;
   catalog = catalog.map((item) => {
     const seed = !item.custom ? byId.get(item.id) : null;
-    if (seed && item.backSrc !== seed.backSrc) {
+    if (seed && (
+      item.backSrc !== seed.backSrc ||
+      item.gender !== seed.gender ||
+      item.sleeveType !== seed.sleeveType ||
+      item.garmentLength !== seed.garmentLength ||
+      item.name !== seed.name
+    )) {
       updated = true;
-      return { ...item, backSrc: seed.backSrc, collarRatio: seed.collarRatio, shoulderSpanRatio: seed.shoulderSpanRatio };
+      return {
+        ...item,
+        name: seed.name,
+        gender: seed.gender,
+        sleeveType: seed.sleeveType,
+        garmentLength: seed.garmentLength,
+        backSrc: seed.backSrc,
+        collarRatio: seed.collarRatio,
+        shoulderSpanRatio: seed.shoulderSpanRatio
+      };
     }
     return item;
   });
@@ -636,12 +665,24 @@ function bindTryOnEvents() {
     e.target.classList.toggle("active", active);
     if (active && state.activeTop) {
       const { frontImg, backImg } = await loadGarmentPair(state.activeTop);
-      tryon3DViewer.setGarmentImages(frontImg, backImg);
+      tryon3DViewer.setGarment(state.activeTop, frontImg, backImg);
+      tryon3DViewer.setTuning({
+        widthScale: parseFloat(document.getElementById("adj-scale").value),
+        depthScale: parseFloat(document.getElementById("adj-depth").value)
+      });
       tryon3DViewer.syncWithPose(state.activePose);
     }
   });
   document.getElementById("btn-tryon-flip-3d")?.addEventListener("click", () => tryon3DViewer?.flip180());
   document.getElementById("btn-tryon-reset-3d").addEventListener("click", () => tryon3DViewer?.reset());
+
+  document.querySelectorAll("[data-tryon-gender]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tryonGender = btn.dataset.tryonGender;
+      document.querySelectorAll("[data-tryon-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderTryOnGarmentGrid();
+    });
+  });
 
   document.querySelectorAll("[data-tryon-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -776,7 +817,11 @@ async function renderTryOnCanvas() {
 
   if (state.activeTop && tryon3DViewer && !document.getElementById("tryon-3d-panel").classList.contains("hidden")) {
     const { frontImg, backImg } = await loadGarmentPair(state.activeTop);
-    tryon3DViewer.setGarmentImages(frontImg, backImg);
+    tryon3DViewer.setGarment(state.activeTop, frontImg, backImg);
+    tryon3DViewer.setTuning({
+      widthScale: parseFloat(document.getElementById("adj-scale").value),
+      depthScale: parseFloat(document.getElementById("adj-depth").value)
+    });
     tryon3DViewer.syncWithPose(state.activePose);
   }
 
@@ -818,14 +863,24 @@ function drawSplitComparison(destCanvas, leftEl, rightEl, leftTitle, rightTitle)
 function renderTryOnGarmentGrid() {
   const grid = document.getElementById("tryon-garment-grid");
   grid.innerHTML = "";
-  const tops = state.clothing.filter((c) => c.type !== "TROUSERS" && (state.tryonCategory === "ALL" || c.type === state.tryonCategory));
-  for (const item of tops) {
+  const items = state.clothing.filter((c) => {
+    const g = c.gender || "MEN";
+    const genderOk = state.tryonGender === "ALL" || g === state.tryonGender;
+    const catOk = state.tryonCategory === "ALL" || c.type === state.tryonCategory;
+    return genderOk && catOk;
+  });
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="muted" style="grid-column:1/-1;">No garments in this section yet.</div>`;
+    return;
+  }
+  for (const item of items) {
     const card = document.createElement("div");
     card.className = "garment-card" + (state.activeTop?.id === item.id ? " selected" : "");
+    const typeLabel = item.type === "TROUSERS" ? "Bottoms" : item.type === "DRESS" ? "Dress" : item.type;
     card.innerHTML = `
       <img class="garment-thumb" src="${item.src}" alt="${escapeHtml(item.name)}" />
       <div class="garment-name">${escapeHtml(item.name)}</div>
-      <div class="garment-meta"><span class="color-dot" style="background:${item.colorHex}"></span>${item.type} • ${item.occasion}</div>
+      <div class="garment-meta"><span class="color-dot" style="background:${item.colorHex}"></span>${item.gender || "MEN"} • ${typeLabel}</div>
       <button class="btn btn-secondary btn-sm" style="width:100%;" type="button">Try 3D</button>
     `;
     card.addEventListener("click", () => selectTryOnGarment(item));
@@ -887,11 +942,34 @@ function bindCameraEvents() {
   document.getElementById("btn-cam-stop").addEventListener("click", stopCamera);
   document.getElementById("btn-cam-flip-3d")?.addEventListener("click", () => cam3DViewer?.flip180());
   document.getElementById("btn-cam-reset-3d").addEventListener("click", () => cam3DViewer?.reset());
+
+  const syncCamTuning = () => {
+    cam3DViewer?.setTuning({
+      widthScale: parseFloat(document.getElementById("cam-scale").value),
+      depthScale: parseFloat(document.getElementById("cam-depth").value)
+    });
+  };
+  document.getElementById("cam-scale").addEventListener("input", syncCamTuning);
+  document.getElementById("cam-depth").addEventListener("input", syncCamTuning);
+
+  document.querySelectorAll("[data-cam-gender]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.camGender = btn.dataset.camGender;
+      document.querySelectorAll("[data-cam-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+      refreshCameraGarmentSelect();
+    });
+  });
+  document.getElementById("cam-cat-filter")?.addEventListener("change", (e) => {
+    state.camCategory = e.target.value;
+    refreshCameraGarmentSelect();
+  });
+
   document.getElementById("cam-garment").addEventListener("change", async (e) => {
     const found = state.clothing.find((c) => String(c.id) === e.target.value);
     if (found && cam3DViewer) {
       const { frontImg, backImg } = await loadGarmentPair(found);
-      cam3DViewer.setGarmentImages(frontImg, backImg);
+      cam3DViewer.setGarment(found, frontImg, backImg);
+      syncCamTuning();
     }
   });
   document.getElementById("btn-cam-capture").addEventListener("click", () => {
@@ -919,19 +997,36 @@ function bindCameraEvents() {
   });
 }
 
-async function onCameraActivated() {
+async function refreshCameraGarmentSelect() {
   const sel = document.getElementById("cam-garment");
   const prev = sel.value;
-  const tops = state.clothing.filter((c) => c.type !== "TROUSERS");
-  sel.innerHTML = tops.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${c.type})</option>`).join("");
-  if (prev && tops.some((t) => String(t.id) === prev)) sel.value = prev;
-  else if (tops[0]) sel.value = String(tops[0].id);
+  const items = state.clothing.filter((c) => {
+    const g = c.gender || "MEN";
+    const genderOk = state.camGender === "ALL" || g === state.camGender;
+    const catOk = state.camCategory === "ALL"
+      ? true
+      : state.camCategory === "TOPS"
+        ? (c.type === "TSHIRT" || c.type === "SHIRT" || c.type === "JACKET")
+        : c.type === state.camCategory;
+    return genderOk && catOk;
+  });
+  sel.innerHTML = items.map((c) => `<option value="${c.id}">${escapeHtml(c.name)} (${c.type === "TROUSERS" ? "Pants" : c.type})</option>`).join("");
+  if (prev && items.some((t) => String(t.id) === prev)) sel.value = prev;
+  else if (items[0]) sel.value = String(items[0].id);
 
-  const chosen = tops.find((t) => String(t.id) === sel.value);
+  const chosen = items.find((t) => String(t.id) === sel.value);
   if (chosen && cam3DViewer) {
     const { frontImg, backImg } = await loadGarmentPair(chosen);
-    cam3DViewer.setGarmentImages(frontImg, backImg);
+    cam3DViewer.setGarment(chosen, frontImg, backImg);
+    cam3DViewer.setTuning({
+      widthScale: parseFloat(document.getElementById("cam-scale").value),
+      depthScale: parseFloat(document.getElementById("cam-depth").value)
+    });
   }
+}
+
+async function onCameraActivated() {
+  await refreshCameraGarmentSelect();
 }
 
 async function startCamera() {
@@ -1038,6 +1133,13 @@ function stopCamera() {
 // ==================== MODULE 8: COLLECTION & WARDROBE ====================
 function bindCollectionAndWardrobeEvents() {
   document.getElementById("col-search").addEventListener("input", renderCollectionGrid);
+  document.querySelectorAll("[data-col-gender]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.colGender = btn.dataset.colGender;
+      document.querySelectorAll("[data-col-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCollectionGrid();
+    });
+  });
   document.querySelectorAll("[data-col-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.colCategory = btn.dataset.colCat;
@@ -1047,6 +1149,13 @@ function bindCollectionAndWardrobeEvents() {
   });
 
   document.getElementById("war-search").addEventListener("input", renderWardrobeView);
+  document.querySelectorAll("[data-war-gender]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.warGender = btn.dataset.warGender;
+      document.querySelectorAll("[data-war-gender]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderWardrobeView();
+    });
+  });
   document.querySelectorAll("[data-war-cat]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.warCategory = btn.dataset.warCat;
@@ -1070,17 +1179,22 @@ function bindCollectionAndWardrobeEvents() {
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         const dataUrl = c.toDataURL("image/png");
 
+        const gType = document.getElementById("cust-type").value;
+        const gGender = document.getElementById("cust-gender")?.value || (gType === "DRESS" ? "LADIES" : "MEN");
         const item = {
           id: Date.now(),
           name: document.getElementById("cust-name").value.trim(),
-          type: document.getElementById("cust-type").value,
+          type: gType,
+          gender: gGender,
+          sleeveType: gType === "TSHIRT" ? "HALF" : gType === "TROUSERS" ? "NONE" : "FULL",
+          garmentLength: gType === "DRESS" ? "MIDI" : "STANDARD",
           colorName: document.getElementById("cust-color").value.trim(),
           colorHex: document.getElementById("cust-hex").value,
           style: "Custom",
           occasion: document.getElementById("cust-occasion").value,
           src: dataUrl,
           collarRatio: 0.11,
-          shoulderSpanRatio: 0.53,
+          shoulderSpanRatio: gType === "DRESS" ? 0.46 : 0.53,
           fitDefault: 1.0,
           favorite: false,
           custom: true,
@@ -1130,26 +1244,29 @@ function bindCollectionAndWardrobeEvents() {
   });
 }
 
-function filterClothing(cat, q) {
+function filterClothing(gender, cat, q) {
   const query = (q || "").trim().toLowerCase();
   return state.clothing.filter((item) => {
+    const g = item.gender || "MEN";
+    const genderOk = gender === "ALL" || g === gender;
+    if (!genderOk) return false;
     const catOk = cat === "ALL" ? true : cat === "FAVORITES" ? item.favorite : item.type === cat;
     if (!catOk) return false;
     if (!query) return true;
-    return [item.name, item.type, item.colorName, item.style, item.occasion].some((s) => (s || "").toLowerCase().includes(query));
+    return [item.name, item.type, item.gender, item.colorName, item.style, item.occasion].some((s) => (s || "").toLowerCase().includes(query));
   });
 }
 
 function renderCollectionGrid() {
-  const list = filterClothing(state.colCategory, document.getElementById("col-search").value);
+  const list = filterClothing(state.colGender, state.colCategory, document.getElementById("col-search").value);
   renderCatalogCards(document.getElementById("col-grid"), list, false);
 }
 
 function renderWardrobeView() {
-  const list = filterClothing(state.warCategory, document.getElementById("war-search").value);
+  const list = filterClothing(state.warGender, state.warCategory, document.getElementById("war-search").value);
   renderCatalogCards(document.getElementById("war-grid"), list, true);
 
-  const tops = state.clothing.filter((c) => c.type !== "TROUSERS");
+  const tops = state.clothing.filter((c) => c.type !== "TROUSERS" && c.type !== "DRESS");
   const bots = state.clothing.filter((c) => c.type === "TROUSERS");
   const jackets = state.clothing.filter((c) => c.type === "JACKET");
   document.getElementById("combo-top").innerHTML = tops.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
@@ -1172,9 +1289,9 @@ function renderCatalogCards(container, list, allowRemove) {
     card.innerHTML = `
       <img class="garment-thumb" src="${item.src}" alt="${escapeHtml(item.name)}" />
       <div class="garment-name">${escapeHtml(item.name)}</div>
-      <div class="garment-meta"><span class="color-dot" style="background:${item.colorHex}"></span>${item.type} • ${item.colorName} • ${item.occasion}</div>
+      <div class="garment-meta"><span class="color-dot" style="background:${item.colorHex}"></span>${item.gender || "MEN"} • ${item.type === "TROUSERS" ? "Pants" : item.type === "DRESS" ? "Dress" : item.type} • ${item.occasion}</div>
       <div class="toolbar" style="justify-content:center;">
-        ${item.type !== "TROUSERS" ? `<button class="btn btn-primary btn-sm btn-try" type="button">Try in AR</button>` : ""}
+        <button class="btn btn-primary btn-sm btn-try" type="button">Try in AR</button>
         <button class="btn btn-secondary btn-sm btn-fav" type="button">${item.favorite ? "★" : "☆"}</button>
         ${allowRemove && item.custom ? `<button class="btn btn-danger btn-sm btn-del" type="button">Remove</button>` : ""}
       </div>
@@ -1279,7 +1396,7 @@ function generateRecommendations() {
   const prefStyle = document.getElementById("rec-style").value;
   const useBody = document.getElementById("rec-use-body").checked && state.activePose;
 
-  const tops = state.clothing.filter((c) => c.type !== "TROUSERS");
+  const tops = state.clothing.filter((c) => c.type !== "TROUSERS" && c.type !== "DRESS");
   const bottoms = state.clothing.filter((c) => c.type === "TROUSERS");
   const jackets = state.clothing.filter((c) => c.type === "JACKET");
   const pairs = [];

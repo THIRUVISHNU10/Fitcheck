@@ -75,6 +75,10 @@ public class PoseLandmarks {
     private final LandmarkPoint rightWrist;
     private final LandmarkPoint leftEar;
     private final LandmarkPoint rightEar;
+    private final LandmarkPoint leftKnee;
+    private final LandmarkPoint rightKnee;
+    private final LandmarkPoint leftAnkle;
+    private final LandmarkPoint rightAnkle;
 
     private final int imageWidth;
     private final int imageHeight;
@@ -124,6 +128,33 @@ public class PoseLandmarks {
             int imageHeight,
             boolean hipsEstimated,
             String detectionMethod) {
+        this(nose, leftShoulder, rightShoulder, leftHip, rightHip, neckPosition,
+                leftElbow, rightElbow, leftWrist, rightWrist, leftEar, rightEar,
+                null, null, null, null,
+                imageWidth, imageHeight, hipsEstimated, detectionMethod);
+    }
+
+    public PoseLandmarks(
+            LandmarkPoint nose,
+            LandmarkPoint leftShoulder,
+            LandmarkPoint rightShoulder,
+            LandmarkPoint leftHip,
+            LandmarkPoint rightHip,
+            LandmarkPoint neckPosition,
+            LandmarkPoint leftElbow,
+            LandmarkPoint rightElbow,
+            LandmarkPoint leftWrist,
+            LandmarkPoint rightWrist,
+            LandmarkPoint leftEar,
+            LandmarkPoint rightEar,
+            LandmarkPoint leftKnee,
+            LandmarkPoint rightKnee,
+            LandmarkPoint leftAnkle,
+            LandmarkPoint rightAnkle,
+            int imageWidth,
+            int imageHeight,
+            boolean hipsEstimated,
+            String detectionMethod) {
         this.nose = nose;
         this.leftShoulder = leftShoulder;
         this.rightShoulder = rightShoulder;
@@ -136,6 +167,10 @@ public class PoseLandmarks {
         this.rightWrist = rightWrist;
         this.leftEar = leftEar;
         this.rightEar = rightEar;
+        this.leftKnee = leftKnee;
+        this.rightKnee = rightKnee;
+        this.leftAnkle = leftAnkle;
+        this.rightAnkle = rightAnkle;
         this.imageWidth = imageWidth;
         this.imageHeight = imageHeight;
         this.hipsEstimated = hipsEstimated;
@@ -223,6 +258,10 @@ public class PoseLandmarks {
                 LandmarkPoint.lerp(prev.rightWrist, curr.rightWrist, alpha),
                 LandmarkPoint.lerp(prev.leftEar, curr.leftEar, alpha),
                 LandmarkPoint.lerp(prev.rightEar, curr.rightEar, alpha),
+                LandmarkPoint.lerp(prev.leftKnee, curr.leftKnee, alpha),
+                LandmarkPoint.lerp(prev.rightKnee, curr.rightKnee, alpha),
+                LandmarkPoint.lerp(prev.leftAnkle, curr.leftAnkle, alpha),
+                LandmarkPoint.lerp(prev.rightAnkle, curr.rightAnkle, alpha),
                 curr.imageWidth,
                 curr.imageHeight,
                 curr.hipsEstimated,
@@ -276,6 +315,58 @@ public class PoseLandmarks {
 
     public LandmarkPoint getRightEar() {
         return rightEar;
+    }
+
+    public LandmarkPoint getLeftKnee() {
+        return leftKnee;
+    }
+
+    public LandmarkPoint getRightKnee() {
+        return rightKnee;
+    }
+
+    public LandmarkPoint getLeftAnkle() {
+        return leftAnkle;
+    }
+
+    public LandmarkPoint getRightAnkle() {
+        return rightAnkle;
+    }
+
+    public boolean areKneesVisible() {
+        return leftKnee != null && rightKnee != null
+                && leftKnee.getConfidence() >= 0.22 && rightKnee.getConfidence() >= 0.22
+                && leftKnee.getY() < imageHeight * 0.98 && rightKnee.getY() < imageHeight * 0.98;
+    }
+
+    public boolean areAnklesVisible() {
+        return leftAnkle != null && rightAnkle != null
+                && leftAnkle.getConfidence() >= 0.22 && rightAnkle.getConfidence() >= 0.22
+                && leftAnkle.getY() < imageHeight * 0.98 && rightAnkle.getY() < imageHeight * 0.98;
+    }
+
+    public LandmarkPoint getKneeMidpoint() {
+        if (leftKnee != null && rightKnee != null) {
+            return new LandmarkPoint(
+                    (leftKnee.getX() + rightKnee.getX()) / 2.0,
+                    (leftKnee.getY() + rightKnee.getY()) / 2.0,
+                    (leftKnee.getConfidence() + rightKnee.getConfidence()) / 2.0
+            );
+        }
+        LandmarkPoint hMid = getHipMidpoint();
+        return new LandmarkPoint(hMid.getX(), hMid.getY() + Math.max(torsoHeightPx * 0.85, hipWidthPx * 1.40), 0.35);
+    }
+
+    public LandmarkPoint getAnkleMidpoint() {
+        if (leftAnkle != null && rightAnkle != null) {
+            return new LandmarkPoint(
+                    (leftAnkle.getX() + rightAnkle.getX()) / 2.0,
+                    (leftAnkle.getY() + rightAnkle.getY()) / 2.0,
+                    (leftAnkle.getConfidence() + rightAnkle.getConfidence()) / 2.0
+            );
+        }
+        LandmarkPoint kMid = getKneeMidpoint();
+        return new LandmarkPoint(kMid.getX(), kMid.getY() + Math.max(torsoHeightPx * 0.82, hipWidthPx * 1.32), 0.25);
     }
 
     public LandmarkPoint getShoulderMidpoint() {

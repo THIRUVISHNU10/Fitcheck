@@ -45,6 +45,7 @@ public class LiveCameraController {
     private Label statusLabel;
     private Label telemetryLabel;
     private ComboBox<Integer> deviceCombo;
+    private ComboBox<String> genderFilterCombo;
     private ComboBox<Clothing> garmentCombo;
     private ComboBox<ViewSide> viewSideCombo;
     private CheckBox arOverlayCheck;
@@ -122,6 +123,11 @@ public class LiveCameraController {
         optionsBar.getStyleClass().add("telemetry-bar");
         optionsBar.setPadding(new Insets(8, 12, 8, 12));
 
+        genderFilterCombo = new ComboBox<>();
+        genderFilterCombo.getItems().addAll("All", "Men", "Ladies");
+        genderFilterCombo.setValue("All");
+        genderFilterCombo.valueProperty().addListener((o, ov, nv) -> reloadGarmentChoices());
+
         garmentCombo = new ComboBox<>();
         garmentCombo.setPromptText("Select Garment for Live 3D AR");
         garmentCombo.setPrefWidth(220);
@@ -152,7 +158,8 @@ public class LiveCameraController {
         viewSideCombo.getItems().addAll(ViewSide.AUTO, ViewSide.FRONT, ViewSide.BACK);
         viewSideCombo.setValue(ViewSide.AUTO);
 
-        optionsBar.getChildren().addAll(new Label("Garment:"), garmentCombo,
+        optionsBar.getChildren().addAll(new Label("Collection:"), genderFilterCombo,
+                new Label("Garment:"), garmentCombo,
                 new Label("Side:"), viewSideCombo,
                 arOverlayCheck, mode3DCheck, landmarkCheck, mirrorCheck);
 
@@ -194,6 +201,8 @@ public class LiveCameraController {
 
         depthSlider = new Slider(0.3, 1.6, 1.1);
         fitScaleSlider = new Slider(0.80, 1.30, 1.0);
+        depthSlider.valueProperty().addListener((o, ov, nv) -> garment3DView.setTuning(fitScaleSlider.getValue(), nv.doubleValue()));
+        fitScaleSlider.valueProperty().addListener((o, ov, nv) -> garment3DView.setTuning(nv.doubleValue(), depthSlider.getValue()));
 
         tuningBox.getChildren().addAll(
                 tuneLbl,
@@ -218,13 +227,18 @@ public class LiveCameraController {
         try {
             int uid = context.getAuthenticationService().getCurrentUser() != null
                     ? context.getAuthenticationService().getCurrentUser().getId() : 1;
-            List<Clothing> tops = context.getWardrobeService().getUpperBodyClothing(uid);
+            List<Clothing> items = context.getWardrobeService().getAllClothing(uid);
+            String gf = genderFilterCombo != null && genderFilterCombo.getValue() != null
+                    ? genderFilterCombo.getValue().toUpperCase() : "ALL";
+            if (!"ALL".equals(gf)) {
+                items = items.stream().filter(c -> gf.equalsIgnoreCase(c.getGender())).toList();
+            }
             Clothing prev = garmentCombo.getValue();
-            garmentCombo.getItems().setAll(tops);
-            if (prev != null && tops.stream().anyMatch(c -> c.getId() == prev.getId())) {
+            garmentCombo.getItems().setAll(items);
+            if (prev != null && items.stream().anyMatch(c -> c.getId() == prev.getId())) {
                 garmentCombo.setValue(prev);
-            } else if (!tops.isEmpty()) {
-                garmentCombo.setValue(tops.get(0));
+            } else if (!items.isEmpty()) {
+                garmentCombo.setValue(items.get(0));
             }
             if (garmentCombo.getValue() != null) {
                 garment3DView.setGarment(garmentCombo.getValue());

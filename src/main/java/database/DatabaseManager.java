@@ -1,6 +1,7 @@
 package database;
 
 import model.Clothing;
+import model.Dress;
 import model.Jacket;
 import model.Outfit;
 import model.OutfitRecommendation;
@@ -90,11 +91,18 @@ public class DatabaseManager {
                         extra_attr TEXT DEFAULT '',
                         is_favorite INTEGER NOT NULL DEFAULT 0,
                         is_custom INTEGER NOT NULL DEFAULT 0,
+                        gender TEXT NOT NULL DEFAULT 'MEN',
+                        sleeve_type TEXT NOT NULL DEFAULT 'FULL',
+                        garment_length TEXT NOT NULL DEFAULT 'STANDARD',
                         user_id INTEGER,
                         created_at TEXT NOT NULL,
                         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                     );
                     """);
+
+            ensureClothingColumn(stmt, "gender", "TEXT NOT NULL DEFAULT 'MEN'");
+            ensureClothingColumn(stmt, "sleeve_type", "TEXT NOT NULL DEFAULT 'FULL'");
+            ensureClothingColumn(stmt, "garment_length", "TEXT NOT NULL DEFAULT 'STANDARD'");
 
             stmt.execute("""
                     CREATE TABLE IF NOT EXISTS outfits (
@@ -213,35 +221,73 @@ public class DatabaseManager {
 
         insertSeedIfMissing(conn, "Slate Charcoal Tailored Chinos", "TROUSERS", "Charcoal", "#334155", "Smart Casual", "Formal", "/clothing/trouser_charcoal_chino.png", 0.05, 0.80, 1.00, "Tailored Slim", false);
         insertSeedIfMissing(conn, "Deep Indigo Selvedge Jeans", "TROUSERS", "Indigo", "#1E3A8A", "Urban", "Casual", "/clothing/trouser_indigo_denim.png", 0.05, 0.80, 1.00, "Straight Fit", true);
-        insertSeedIfMissing(conn, "Sand Beige Pleated Trousers", "TROUSERS", "Beige", "#D6C5A9", "Classic", "Formal", "/clothing/trouser_beige_tailored.png", 0.05, 0.80, 1.00, "Relaxed Pleated", false);
-        insertSeedIfMissing(conn, "Jet Black Evening Trousers", "TROUSERS", "Black", "#111827", "Evening", "Party", "/clothing/trouser_black_slim.png", 0.05, 0.80, 1.00, "Slim Tapered", false);
+        insertSeedIfMissing(conn, "Sand Beige Pleated Trousers", "TROUSERS", "Beige", "#D6C5A9", "Classic", "Formal", "/clothing/trouser_beige_tailored.png", 0.05, 0.80, 1.00, "Relaxed Pleated", false, "MEN", "NONE", "STANDARD");
+        insertSeedIfMissing(conn, "Jet Black Evening Trousers", "TROUSERS", "Black", "#111827", "Evening", "Party", "/clothing/trouser_black_slim.png", 0.05, 0.80, 1.00, "Slim Tapered", false, "MEN", "NONE", "STANDARD");
+        insertSeedIfMissing(conn, "Olive Ripstop Cargo Pants", "TROUSERS", "Olive", "#556B4A", "Utility", "Casual", "/clothing/trouser_cargo_olive.png", 0.05, 0.80, 1.03, "Cargo Utility", false, "MEN", "NONE", "STANDARD");
+
+        // Ladies Tab Collection (Dresses, Ethnic & Bottoms)
+        insertSeedIfMissing(conn, "Burgundy A-Line Midi Dress", "DRESS", "Burgundy", "#9D174D", "Chic", "Formal", "/clothing/dress_burgundy_midi.png", 0.11, 0.47, 1.02, "A-Line Midi", true, "LADIES", "HALF", "MIDI");
+        insertSeedIfMissing(conn, "Sunburst Floral Sundress", "DRESS", "Yellow", "#EAB308", "Resort", "Casual", "/clothing/dress_floral_sun.png", 0.12, 0.39, 1.00, "Floral Sundress", true, "LADIES", "SLEEVELESS", "MIDI");
+        insertSeedIfMissing(conn, "Emerald Satin Evening Gown", "DRESS", "Emerald", "#059669", "Evening", "Party", "/clothing/dress_emerald_gown.png", 0.12, 0.39, 1.03, "Floor-Length Gown", true, "LADIES", "SLEEVELESS", "MAXI");
+        insertSeedIfMissing(conn, "Royal Indigo Embroidered Kurti", "DRESS", "Indigo", "#3730A3", "Ethnic", "Casual", "/clothing/dress_indigo_kurti.png", 0.11, 0.47, 1.02, "Embroidered Kurti", false, "LADIES", "FULL", "KNEE");
+        insertSeedIfMissing(conn, "High-Rise Women's Slim Jeans", "TROUSERS", "Royal Blue", "#2563EB", "Chic", "Casual", "/clothing/womens_slim_jeans.png", 0.05, 0.80, 1.00, "High-Rise Slim", false, "LADIES", "NONE", "STANDARD");
+        insertSeedIfMissing(conn, "Rose Pearl Silk Palazzo Pants", "TROUSERS", "Rose", "#DB2777", "Resort", "Party", "/clothing/womens_palazzo.png", 0.05, 0.80, 1.05, "Wide-Leg Palazzo", true, "LADIES", "NONE", "STANDARD");
+    }
+
+    private void ensureClothingColumn(Statement stmt, String column, String definition) {
+        try {
+            stmt.execute("ALTER TABLE clothing ADD COLUMN " + column + " " + definition + ";");
+        } catch (SQLException ignored) {
+            // Column already exists on upgraded DB.
+        }
     }
 
     private void insertSeedIfMissing(Connection conn, String name, String type, String colorName, String colorHex,
                                      String style, String occasion, String imagePath,
                                      double collarRatio, double shoulderSpanRatio, double fitMultiplier,
                                      String extraAttr, boolean favorite) throws SQLException {
+        String sType = "TSHIRT".equals(type) ? "HALF" : "TROUSERS".equals(type) ? "NONE" : "FULL";
+        insertSeedIfMissing(conn, name, type, colorName, colorHex, style, occasion, imagePath,
+                collarRatio, shoulderSpanRatio, fitMultiplier, extraAttr, favorite, "MEN", sType, "STANDARD");
+    }
+
+    private void insertSeedIfMissing(Connection conn, String name, String type, String colorName, String colorHex,
+                                     String style, String occasion, String imagePath,
+                                     double collarRatio, double shoulderSpanRatio, double fitMultiplier,
+                                     String extraAttr, boolean favorite, String gender, String sleeveType,
+                                     String garmentLength) throws SQLException {
         try (PreparedStatement chk = conn.prepareStatement("SELECT 1 FROM clothing WHERE image_path = ? AND is_resource = 1 LIMIT 1")) {
             chk.setString(1, imagePath);
             try (ResultSet rs = chk.executeQuery()) {
                 if (rs.next()) {
+                    try (PreparedStatement upd = conn.prepareStatement(
+                            "UPDATE clothing SET gender = ?, sleeve_type = ?, garment_length = ?, collar_ratio = ?, shoulder_span_ratio = ? WHERE image_path = ? AND is_resource = 1")) {
+                        upd.setString(1, gender);
+                        upd.setString(2, sleeveType);
+                        upd.setString(3, garmentLength);
+                        upd.setDouble(4, collarRatio);
+                        upd.setDouble(5, shoulderSpanRatio);
+                        upd.setString(6, imagePath);
+                        upd.executeUpdate();
+                    }
                     return;
                 }
             }
         }
         insertCatalogSeed(conn, name, type, colorName, colorHex, style, occasion, imagePath,
-                collarRatio, shoulderSpanRatio, fitMultiplier, extraAttr, favorite);
+                collarRatio, shoulderSpanRatio, fitMultiplier, extraAttr, favorite, gender, sleeveType, garmentLength);
     }
 
     private void insertCatalogSeed(Connection conn, String name, String type, String colorName, String colorHex,
                                    String style, String occasion, String imagePath,
                                    double collarRatio, double shoulderSpanRatio, double fitMultiplier,
-                                   String extraAttr, boolean favorite) throws SQLException {
+                                   String extraAttr, boolean favorite, String gender, String sleeveType,
+                                   String garmentLength) throws SQLException {
         String sql = """
                 INSERT INTO clothing (name, type, color_name, color_hex, style, occasion, image_path,
                     is_resource, collar_ratio, shoulder_span_ratio, fit_multiplier, extra_attr,
-                    is_favorite, is_custom, user_id, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, NULL, ?)
+                    is_favorite, is_custom, gender, sleeve_type, garment_length, user_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?)
                 """;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
@@ -256,7 +302,10 @@ public class DatabaseManager {
             ps.setDouble(10, fitMultiplier);
             ps.setString(11, extraAttr);
             ps.setInt(12, favorite ? 1 : 0);
-            ps.setString(13, LocalDateTime.now().toString());
+            ps.setString(13, gender);
+            ps.setString(14, sleeveType);
+            ps.setString(15, garmentLength);
+            ps.setString(16, LocalDateTime.now().toString());
             ps.executeUpdate();
         }
     }
@@ -363,8 +412,8 @@ public class DatabaseManager {
         String sql = """
                 INSERT INTO clothing (name, type, color_name, color_hex, style, occasion, image_path,
                     is_resource, collar_ratio, shoulder_span_ratio, fit_multiplier, extra_attr,
-                    is_favorite, is_custom, user_id, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    is_favorite, is_custom, gender, sleeve_type, garment_length, user_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -382,12 +431,15 @@ public class DatabaseManager {
             ps.setString(12, item.getExtraAttribute());
             ps.setInt(13, item.isFavorite() ? 1 : 0);
             ps.setInt(14, item.isCustomAdded() ? 1 : 0);
+            ps.setString(15, item.getGender());
+            ps.setString(16, item.getSleeveType());
+            ps.setString(17, item.getGarmentLength());
             if (item.getOwnerUserId() != null) {
-                ps.setInt(15, item.getOwnerUserId());
+                ps.setInt(18, item.getOwnerUserId());
             } else {
-                ps.setNull(15, Types.INTEGER);
+                ps.setNull(18, Types.INTEGER);
             }
-            ps.setString(16, LocalDateTime.now().toString());
+            ps.setString(19, LocalDateTime.now().toString());
             ps.executeUpdate();
 
             try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -446,11 +498,23 @@ public class DatabaseManager {
                     collarRatio, shoulderSpanRatio, fitMultiplier, isFav, isCustom, extraAttr);
             case "JACKET" -> new Jacket(id, name, colorName, colorHex, style, occasion, imagePath, isResource,
                     collarRatio, shoulderSpanRatio, fitMultiplier, isFav, isCustom, extraAttr);
+            case "DRESS" -> new Dress(id, name, colorName, colorHex, style, occasion, imagePath, isResource,
+                    collarRatio, shoulderSpanRatio, fitMultiplier, isFav, isCustom, extraAttr);
             case "TROUSERS" -> new Trousers(id, name, colorName, colorHex, style, occasion, imagePath, isResource,
                     collarRatio, shoulderSpanRatio, fitMultiplier, isFav, isCustom, extraAttr);
             default -> new TShirt(id, name, colorName, colorHex, style, occasion, imagePath, isResource,
                     collarRatio, shoulderSpanRatio, fitMultiplier, isFav, isCustom, extraAttr);
         };
+        try {
+            String gen = rs.getString("gender");
+            if (gen != null) item.setGender(gen);
+            String st = rs.getString("sleeve_type");
+            if (st != null) item.setSleeveType(st);
+            String gl = rs.getString("garment_length");
+            if (gl != null) item.setGarmentLength(gl);
+        } catch (SQLException ignored) {
+            // Backward compatibility if column missing in old projection.
+        }
         item.setOwnerUserId(ownerId);
         return item;
     }

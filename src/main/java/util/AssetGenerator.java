@@ -38,6 +38,8 @@ public final class AssetGenerator {
         if (AssetGenerator.class.getResource("/clothing/tshirt_obsidian_crew.png") != null
                 && AssetGenerator.class.getResource("/clothing/tshirt_obsidian_crew_back.png") != null
                 && AssetGenerator.class.getResource("/clothing/shirt_flannel_check.png") != null
+                && AssetGenerator.class.getResource("/clothing/trouser_cargo_olive.png") != null
+                && AssetGenerator.class.getResource("/clothing/dress_burgundy_midi.png") != null
                 && AssetGenerator.class.getResource("/images/sample_person.png") != null) {
             return;
         }
@@ -125,15 +127,42 @@ public final class AssetGenerator {
                 createJacket(new Color(0x28, 0x2B, 0x33), new Color(0x0D, 0x0F, 0x14), true, false),
                 createJacket(new Color(0x28, 0x2B, 0x33), new Color(0x0D, 0x0F, 0x14), true, true), overwrite);
 
-        // Trousers
-        writePng(clothingDir.resolve("trouser_charcoal_chino.png"),
-                createTrousers(new Color(0x33, 0x41, 0x55), new Color(0x1E, 0x29, 0x3B)), overwrite);
-        writePng(clothingDir.resolve("trouser_indigo_denim.png"),
-                createTrousers(new Color(0x1E, 0x3A, 0x8A), new Color(0x17, 0x25, 0x54)), overwrite);
-        writePng(clothingDir.resolve("trouser_beige_tailored.png"),
-                createTrousers(new Color(0xD6, 0xC5, 0xA9), new Color(0xB3, 0x9E, 0x7D)), overwrite);
-        writePng(clothingDir.resolve("trouser_black_slim.png"),
-                createTrousers(new Color(0x18, 0x18, 0x1B), new Color(0x09, 0x09, 0x0B)), overwrite);
+        // Trousers (Men & Unisex + Cargo Pants, Front & Back)
+        writePair(clothingDir, "trouser_charcoal_chino",
+                createTrousers(new Color(0x33, 0x41, 0x55), new Color(0x1E, 0x29, 0x3B), false, "CHINO", false),
+                createTrousers(new Color(0x33, 0x41, 0x55), new Color(0x1E, 0x29, 0x3B), true, "CHINO", false), overwrite);
+        writePair(clothingDir, "trouser_indigo_denim",
+                createTrousers(new Color(0x1E, 0x3A, 0x8A), new Color(0x17, 0x25, 0x54), false, "DENIM", false),
+                createTrousers(new Color(0x1E, 0x3A, 0x8A), new Color(0x17, 0x25, 0x54), true, "DENIM", false), overwrite);
+        writePair(clothingDir, "trouser_beige_tailored",
+                createTrousers(new Color(0xD6, 0xC5, 0xA9), new Color(0xB3, 0x9E, 0x7D), false, "CHINO", false),
+                createTrousers(new Color(0xD6, 0xC5, 0xA9), new Color(0xB3, 0x9E, 0x7D), true, "CHINO", false), overwrite);
+        writePair(clothingDir, "trouser_black_slim",
+                createTrousers(new Color(0x18, 0x18, 0x1B), new Color(0x09, 0x09, 0x0B), false, "SLIM", false),
+                createTrousers(new Color(0x18, 0x18, 0x1B), new Color(0x09, 0x09, 0x0B), true, "SLIM", false), overwrite);
+        writePair(clothingDir, "trouser_cargo_olive",
+                createTrousers(new Color(0x55, 0x6B, 0x4A), new Color(0x35, 0x46, 0x2C), false, "CARGO", false),
+                createTrousers(new Color(0x55, 0x6B, 0x4A), new Color(0x35, 0x46, 0x2C), true, "CARGO", false), overwrite);
+
+        // Ladies Dresses, Kurti & Bottoms (Front + Back)
+        writePair(clothingDir, "dress_burgundy_midi",
+                createDress(new Color(0x9D, 0x17, 0x4D), new Color(0x58, 0x0D, 0x2B), false, "MIDI", "HALF", "SOLID"),
+                createDress(new Color(0x9D, 0x17, 0x4D), new Color(0x58, 0x0D, 0x2B), true, "MIDI", "HALF", "SOLID"), overwrite);
+        writePair(clothingDir, "dress_floral_sun",
+                createDress(new Color(0xFE, 0xF0, 0x8A), new Color(0xEA, 0xB3, 0x08), false, "MIDI", "SLEEVELESS", "FLORAL"),
+                createDress(new Color(0xFE, 0xF0, 0x8A), new Color(0xEA, 0xB3, 0x08), true, "MIDI", "SLEEVELESS", "FLORAL"), overwrite);
+        writePair(clothingDir, "dress_emerald_gown",
+                createDress(new Color(0x05, 0x96, 0x69), new Color(0x06, 0x4E, 0x3B), false, "MAXI", "SLEEVELESS", "SATIN"),
+                createDress(new Color(0x05, 0x96, 0x69), new Color(0x06, 0x4E, 0x3B), true, "MAXI", "SLEEVELESS", "SATIN"), overwrite);
+        writePair(clothingDir, "dress_indigo_kurti",
+                createDress(new Color(0x37, 0x30, 0xA3), new Color(0x1E, 0x1B, 0x4B), false, "KNEE", "FULL", "ETHNIC"),
+                createDress(new Color(0x37, 0x30, 0xA3), new Color(0x1E, 0x1B, 0x4B), true, "KNEE", "FULL", "ETHNIC"), overwrite);
+        writePair(clothingDir, "womens_slim_jeans",
+                createTrousers(new Color(0x25, 0x63, 0xEB), new Color(0x1D, 0x4E, 0xD8), false, "WOMENS_DENIM", false),
+                createTrousers(new Color(0x25, 0x63, 0xEB), new Color(0x1D, 0x4E, 0xD8), true, "WOMENS_DENIM", false), overwrite);
+        writePair(clothingDir, "womens_palazzo",
+                createTrousers(new Color(0xFB, 0xCF, 0xE8), new Color(0xDB, 0x27, 0x77), false, "PALAZZO", true),
+                createTrousers(new Color(0xFB, 0xCF, 0xE8), new Color(0xDB, 0x27, 0x77), true, "PALAZZO", true), overwrite);
 
         // Sample Studio Portrait
         writePng(imagesDir.resolve("sample_person.png"), createSamplePortrait(), overwrite);
@@ -166,16 +195,15 @@ public final class AssetGenerator {
         } else {
             body.quadTo(300, 128, 378, 68);
         }
-        body.lineTo(459, 98);
-        body.lineTo(568, 224);
-        body.lineTo(494, 292);
-        body.lineTo(448, 240);
+        body.quadTo(459, 98, 568, 224);
+        body.quadTo(536, 266, 494, 292);
+        body.quadTo(466, 266, 448, 240);
         body.lineTo(454, 650);
         body.quadTo(300, 668, 146, 650);
         body.lineTo(152, 240);
-        body.lineTo(106, 292);
-        body.lineTo(32, 224);
-        body.lineTo(141, 98);
+        body.quadTo(134, 266, 106, 292);
+        body.quadTo(64, 266, 32, 224);
+        body.quadTo(141, 98, 222, 68);
         body.closePath();
 
         g.setPaint(new GradientPaint(140, 70, light, 460, 660, dark));
@@ -249,16 +277,15 @@ public final class AssetGenerator {
         GeneralPath shirt = new GeneralPath();
         shirt.moveTo(228, 72);
         shirt.quadTo(300, backView ? 88 : 118, 372, 72);
-        shirt.lineTo(456, 104);
-        shirt.lineTo(576, 520);
-        shirt.lineTo(506, 540);
+        shirt.quadTo(456, 104, 576, 520);
+        shirt.quadTo(542, 534, 506, 540);
         shirt.lineTo(446, 254);
         shirt.lineTo(450, 662);
         shirt.quadTo(300, 682, 150, 662);
         shirt.lineTo(154, 254);
         shirt.lineTo(94, 540);
-        shirt.lineTo(24, 520);
-        shirt.lineTo(144, 104);
+        shirt.quadTo(58, 534, 24, 520);
+        shirt.quadTo(144, 104, 228, 72);
         shirt.closePath();
 
         g.setPaint(new GradientPaint(140, 80, light, 460, 660, dark));
@@ -457,30 +484,182 @@ public final class AssetGenerator {
         return img;
     }
 
-    private static BufferedImage createTrousers(Color light, Color dark) {
+    private static BufferedImage createTrousers(Color light, Color dark, boolean backView, String styleMode, boolean wideLeg) {
         BufferedImage img = new BufferedImage(GARMENT_W, GARMENT_H, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = setupGraphics(img);
 
+        int waistL = 152, waistR = 448;
+        int outerHemL = wideLeg ? 84 : ("CARGO".equals(styleMode) ? 120 : 136);
+        int outerHemR = wideLeg ? 516 : ("CARGO".equals(styleMode) ? 480 : 464);
+        int innerHemL = wideLeg ? 278 : 254;
+        int innerHemR = wideLeg ? 322 : 346;
+
         GeneralPath pants = new GeneralPath();
-        pants.moveTo(150, 48);
-        pants.lineTo(450, 48);
-        pants.lineTo(474, 650);
-        pants.lineTo(356, 650);
-        pants.lineTo(300, 260);
-        pants.lineTo(244, 650);
-        pants.lineTo(126, 650);
+        pants.moveTo(waistL, 48);
+        pants.lineTo(waistR, 48);
+        pants.quadTo(waistR + (outerHemR - waistR) * 0.4, 280, outerHemR, 654);
+        pants.lineTo(innerHemR, 654);
+        pants.quadTo(324, 380, 300, 264);
+        pants.quadTo(276, 380, innerHemL, 654);
+        pants.lineTo(outerHemL, 654);
+        pants.quadTo(waistL - (waistL - outerHemL) * 0.4, 280, waistL, 48);
         pants.closePath();
 
         g.setPaint(new GradientPaint(140, 50, light, 460, 650, dark));
         g.fill(pants);
 
-        g.setColor(dark.darker());
-        g.fill(new RoundRectangle2D.Double(150, 48, 300, 40, 8, 8));
-        g.setColor(new Color(255, 255, 255, 65));
-        g.setStroke(new BasicStroke(2.5f));
-        g.draw(pants);
-        g.drawLine(300, 88, 300, 260);
+        Shape prevClip = g.getClip();
+        g.setClip(pants);
+        applyFabricShadingAndTexture(g);
 
+        // Waistband & belt loops
+        g.setColor(dark.darker());
+        g.fill(new RoundRectangle2D.Double(148, 46, 304, 40, 8, 8));
+        g.setColor(new Color(255, 255, 255, 55));
+        for (int lx = 175; lx <= 425; lx += 62) {
+            g.fillRect(lx, 46, 8, 40);
+        }
+
+        if ("CARGO".equals(styleMode)) {
+            g.setColor(dark.darker());
+            g.fillRoundRect(128, 252, 66, 98, 10, 10);
+            g.fillRoundRect(406, 252, 66, 98, 10, 10);
+            g.setColor(new Color(255, 255, 255, 48));
+            g.setStroke(new BasicStroke(2f));
+            g.drawRoundRect(128, 252, 66, 98, 10, 10);
+            g.drawRoundRect(406, 252, 66, 98, 10, 10);
+            g.drawLine(128, 274, 194, 274);
+            g.drawLine(406, 274, 472, 274);
+        }
+
+        if (wideLeg) {
+            // Vertical palazzo drape pleats
+            g.setColor(new Color(255, 255, 255, 38));
+            g.setStroke(new BasicStroke(2.2f));
+            for (int px = 180; px <= 420; px += 34) {
+                if (Math.abs(px - 300) > 14) {
+                    g.drawLine(px, 90, px + (px < 300 ? -24 : 24), 650);
+                }
+            }
+        }
+
+        if (backView) {
+            g.setColor(new Color(0, 0, 0, 52));
+            g.setStroke(new BasicStroke(2.2f));
+            g.drawRoundRect(172, 114, 78, 80, 10, 10);
+            g.drawRoundRect(350, 114, 78, 80, 10, 10);
+            g.drawLine(300, 86, 300, 264);
+        } else {
+            g.setColor(new Color(255, 255, 255, 72));
+            g.setStroke(new BasicStroke(2.2f));
+            g.drawLine(300, 86, 300, 254);
+            g.drawArc(152, 76, 62, 64, 270, 90);
+            g.drawArc(386, 76, 62, 64, 180, 90);
+        }
+        g.setClip(prevClip);
+
+        g.setColor(new Color(255, 255, 255, 65));
+        g.setStroke(new BasicStroke(2.2f));
+        g.draw(pants);
+        g.dispose();
+        return img;
+    }
+
+    private static BufferedImage createDress(Color light, Color dark, boolean backView,
+                                             String lengthMode, String sleeveMode, String patternMode) {
+        BufferedImage img = new BufferedImage(GARMENT_W, GARMENT_H, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = setupGraphics(img);
+
+        int hemY = "MAXI".equals(lengthMode) ? 674 : ("KNEE".equals(lengthMode) ? 590 : 624);
+        int flareHalf = "MAXI".equals(lengthMode) ? 202 : ("KNEE".equals(lengthMode) ? 168 : 210);
+
+        GeneralPath dress = new GeneralPath();
+        dress.moveTo(228, 72);
+        dress.quadTo(300, backView ? 88 : ("FLORAL".equals(patternMode) || "SATIN".equals(patternMode) ? 144 : 118), 372, 72);
+        if ("SLEEVELESS".equals(sleeveMode)) {
+            dress.lineTo(418, 92);
+            dress.quadTo(396, 178, 392, 236);
+        } else if ("FULL".equals(sleeveMode)) {
+            dress.quadTo(454, 102, 566, 456);
+            dress.quadTo(534, 470, 504, 472);
+            dress.lineTo(436, 240);
+        } else {
+            dress.quadTo(452, 98, 540, 212);
+            dress.quadTo(510, 252, 476, 268);
+            dress.lineTo(432, 224);
+        }
+        // Waist pinch at y=300 then smooth A-line flare down to hemY
+        dress.quadTo(404, 290, 412, 304);
+        dress.quadTo(300 + flareHalf * 0.92, 460, 300 + flareHalf, hemY);
+        dress.quadTo(300, hemY + 18, 300 - flareHalf, hemY);
+        dress.quadTo(300 - flareHalf * 0.92, 460, 188, 304);
+        dress.quadTo(196, 290, "SLEEVELESS".equals(sleeveMode) ? 208 : ("FULL".equals(sleeveMode) ? 164 : 168),
+                "SLEEVELESS".equals(sleeveMode) ? 236 : ("FULL".equals(sleeveMode) ? 240 : 224));
+
+        if ("SLEEVELESS".equals(sleeveMode)) {
+            dress.quadTo(204, 178, 182, 92);
+            dress.lineTo(228, 72);
+        } else if ("FULL".equals(sleeveMode)) {
+            dress.lineTo(96, 472);
+            dress.quadTo(66, 470, 34, 456);
+            dress.quadTo(146, 102, 228, 72);
+        } else {
+            dress.lineTo(124, 268);
+            dress.quadTo(90, 252, 60, 212);
+            dress.quadTo(148, 98, 228, 72);
+        }
+        dress.closePath();
+
+        g.setPaint(new GradientPaint(140, 80, light, 460, hemY, dark));
+        g.fill(dress);
+
+        Shape prevClip = g.getClip();
+        g.setClip(dress);
+        applyFabricShadingAndTexture(g);
+
+        if ("FLORAL".equals(patternMode)) {
+            Color[] petals = {new Color(244, 63, 94, 195), new Color(168, 85, 247, 175), new Color(255, 255, 255, 210)};
+            for (int row = 0; row < 9; row++) {
+                for (int col = 0; col < 7; col++) {
+                    int fx = 120 + col * 62 + (row % 2) * 28;
+                    int fy = 120 + row * 58;
+                    g.setColor(petals[(row + col) % petals.length]);
+                    g.fill(new Ellipse2D.Double(fx - 7, fy - 7, 14, 14));
+                    g.setColor(new Color(217, 119, 6, 220));
+                    g.fill(new Ellipse2D.Double(fx - 3, fy - 3, 6, 6));
+                }
+            }
+        } else if ("ETHNIC".equals(patternMode)) {
+            // Gold embroidery border & neckline motif on Ethnic Kurti
+            g.setColor(new Color(251, 191, 36, 220));
+            g.fillRoundRect(284, 114, 32, 128, 10, 10);
+            g.fillRect(0, hemY - 26, GARMENT_W, 20);
+            g.setColor(new Color(254, 243, 199, 210));
+            g.setStroke(new BasicStroke(2.2f));
+            g.drawRect(288, 120, 24, 116);
+        } else {
+            // Vertical skirt pleat shadows
+            g.setColor(new Color(0, 0, 0, 32));
+            g.setStroke(new BasicStroke(2.5f));
+            for (int px = 210; px <= 390; px += 30) {
+                g.drawLine(px, 304, (int) (300 + (px - 300) * 1.65), hemY);
+            }
+        }
+
+        // Waistband seam
+        g.setColor(new Color(0, 0, 0, 48));
+        g.setStroke(new BasicStroke(3f));
+        g.drawLine(186, 302, 414, 302);
+        if (backView) {
+            g.setColor(new Color(255, 255, 255, 65));
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, new float[]{5f, 5f}, 0f));
+            g.drawLine(300, 92, 300, 320);
+        }
+        g.setClip(prevClip);
+
+        g.setColor(new Color(255, 255, 255, 70));
+        g.setStroke(new BasicStroke(2.2f));
+        g.draw(dress);
         g.dispose();
         return img;
     }

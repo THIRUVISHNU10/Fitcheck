@@ -55,6 +55,10 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
     private static final int IDX_RIGHT_WRIST = 10;
     private static final int IDX_LEFT_HIP = 11;
     private static final int IDX_RIGHT_HIP = 12;
+    private static final int IDX_LEFT_KNEE = 13;
+    private static final int IDX_RIGHT_KNEE = 14;
+    private static final int IDX_LEFT_ANKLE = 15;
+    private static final int IDX_RIGHT_ANKLE = 16;
 
     private final ImageProcessor imageProcessor;
     private final double confidenceThreshold;
@@ -219,6 +223,10 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
             LandmarkPoint rightWrist = extractKeypoint(raw, IDX_RIGHT_WRIST, prep);
             LandmarkPoint leftHip = extractKeypoint(raw, IDX_LEFT_HIP, prep);
             LandmarkPoint rightHip = extractKeypoint(raw, IDX_RIGHT_HIP, prep);
+            LandmarkPoint leftKnee = extractKeypoint(raw, IDX_LEFT_KNEE, prep);
+            LandmarkPoint rightKnee = extractKeypoint(raw, IDX_RIGHT_KNEE, prep);
+            LandmarkPoint leftAnkle = extractKeypoint(raw, IDX_LEFT_ANKLE, prep);
+            LandmarkPoint rightAnkle = extractKeypoint(raw, IDX_RIGHT_ANKLE, prep);
 
             // Estimate hips anatomically if upper-body portrait hides hips below frame.
             boolean hipsEstimated = false;
@@ -258,6 +266,10 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
                     rightWrist,
                     leftEar,
                     rightEar,
+                    leftKnee,
+                    rightKnee,
+                    leftAnkle,
+                    rightAnkle,
                     bgrImage.cols(),
                     bgrImage.rows(),
                     hipsEstimated,
@@ -523,6 +535,22 @@ public class PoseDetector implements PoseEstimationEngine, AutoCloseable {
                 Point rw = toPoint(pose.getRightWrist());
                 Imgproc.line(canvas, re, rw, pink, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
                 drawJoint(canvas, rw, Math.max(3, radius - 1), pink, white);
+            }
+        }
+        if (pose.areKneesVisible()) {
+            Point lk = toPoint(pose.getLeftKnee());
+            Point rk = toPoint(pose.getRightKnee());
+            Imgproc.line(canvas, lh, lk, purple, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+            Imgproc.line(canvas, rh, rk, purple, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+            drawJoint(canvas, lk, Math.max(3, radius - 1), purple, white);
+            drawJoint(canvas, rk, Math.max(3, radius - 1), purple, white);
+            if (pose.areAnklesVisible()) {
+                Point la = toPoint(pose.getLeftAnkle());
+                Point ra = toPoint(pose.getRightAnkle());
+                Imgproc.line(canvas, lk, la, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+                Imgproc.line(canvas, rk, ra, cyan, Math.max(1, lineThick - 1), Imgproc.LINE_AA);
+                drawJoint(canvas, la, Math.max(3, radius - 1), cyan, white);
+                drawJoint(canvas, ra, Math.max(3, radius - 1), cyan, white);
             }
         }
 

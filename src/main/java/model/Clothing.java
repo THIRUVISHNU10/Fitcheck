@@ -18,12 +18,18 @@ public abstract class Clothing implements RenderableGarment {
     private boolean favorite;
     private boolean customAdded;
     private Integer ownerUserId;
+    private String gender;
+    private String sleeveType;
+    private String garmentLength;
 
     protected Clothing() {
         this.collarRatio = 0.11;
         this.shoulderSpanRatio = 0.54;
         this.fitMultiplier = 1.0;
         this.resourceAsset = true;
+        this.gender = "MEN";
+        this.sleeveType = "FULL";
+        this.garmentLength = "STANDARD";
     }
 
     protected Clothing(int id, String name, String colorName, String colorHex, String style,
@@ -192,6 +198,40 @@ public abstract class Clothing implements RenderableGarment {
 
     public void setOwnerUserId(Integer ownerUserId) {
         this.ownerUserId = ownerUserId;
+    }
+
+    public String getGender() {
+        return gender != null && !gender.isBlank() ? gender : "MEN";
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender != null && !gender.isBlank() ? gender.toUpperCase() : "MEN";
+    }
+
+    public String getSleeveType() {
+        if (sleeveType != null && !sleeveType.isBlank()) {
+            return sleeveType;
+        }
+        String code = getTypeCode();
+        if ("TSHIRT".equals(code)) {
+            return "HALF";
+        }
+        if ("TROUSERS".equals(code)) {
+            return "NONE";
+        }
+        return "FULL";
+    }
+
+    public void setSleeveType(String sleeveType) {
+        this.sleeveType = sleeveType != null && !sleeveType.isBlank() ? sleeveType.toUpperCase() : "FULL";
+    }
+
+    public String getGarmentLength() {
+        return garmentLength != null && !garmentLength.isBlank() ? garmentLength : "STANDARD";
+    }
+
+    public void setGarmentLength(String garmentLength) {
+        this.garmentLength = garmentLength != null && !garmentLength.isBlank() ? garmentLength.toUpperCase() : "STANDARD";
     }
 
     @Override
