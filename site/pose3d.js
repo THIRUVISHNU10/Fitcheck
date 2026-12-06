@@ -452,21 +452,34 @@ function analyzeGarmentLayout(pixels, w, h, meta) {
   const xLeft = Math.floor(uLeft * w);
   const xRight = Math.ceil(uRight * w);
 
-  const scanColumnSpan = (x) => {
-    let minY = h, maxY = -1;
-    for (let y = 0; y < h; y++) {
-      if (pixels[(y * w + x) * 4 + 3] > 24) {
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
+  const scanSleeveRun = (x, maxSearchY, isLeftCol) => {
+    let minY = maxSearchY, maxY = -1;
+    let started = false;
+    let gap = 0;
+    for (let y = 0; y < maxSearchY; y++) {
+      const a = pixels[(y * w + x) * 4 + 3];
+      if (a > 24) {
+        if (!started) {
+          started = true;
+          minY = y;
+        }
+        maxY = y;
+        gap = 0;
+      } else if (started) {
+        gap++;
+        // Stop at first transparent gap (> 5px) so flared dress skirts below short sleeves are ignored
+        if (gap > 5) break;
       }
     }
     return maxY >= minY ? { minV: minY / h, maxV: (maxY + 1) / h } : null;
   };
 
+  const sleeveMaxY = inferSleeveType(meta) === "HALF" ? Math.floor(h * 0.52) : Math.floor(h * 0.84);
+
   let leftOuterX = xLeft;
   const leftCols = new Array(xLeft + 1).fill(null);
   for (let x = xLeft; x >= 0; x--) {
-    const span = scanColumnSpan(x);
+    const span = scanSleeveRun(x, sleeveMaxY, true);
     if (span) {
       leftCols[x] = span;
       leftOuterX = x;
@@ -476,7 +489,7 @@ function analyzeGarmentLayout(pixels, w, h, meta) {
   let rightOuterX = xRight;
   const rightCols = new Array(w - xRight).fill(null);
   for (let x = xRight; x < w; x++) {
-    const span = scanColumnSpan(x);
+    const span = scanSleeveRun(x, sleeveMaxY, false);
     if (span) {
       rightCols[x - xRight] = span;
       rightOuterX = x;
@@ -689,62 +702,74 @@ function drawCurvedSleeveMesh(ctx, shadedCanvas, layout, sCapPt, sPitPt, chain, 
   const baseX = imageLeftSide ? 0 : layout.xRight;
 
   // Armpit pivot constraint when arm rises > 60 deg: anchor pit tightly beside shoulder socket (prevents batwing stretch)
+  const rawSocketR = Math.max(10, Math.hypot(sPitPt.x - sCapPt.x, sPitPt.y - sCapPt.y) * 0.5);
   const sMid = { x: (sCapPt.x + sPitPt.x) * 0.5, y: (sCapPt.y + sPitPt.y) * 0.5 };
-  const socketRadius = Math.max(11, landmarks.shoulderWidthPx * 0.145 * fitMult);
   const clampedPit = {
     x: sPitPt.x + (sMid.x - sPitPt.x) * (0.28 * chain.above60Factor),
-    y: sPitPt.y - socketRadius * 0.25 * chain.above60Factor
+    y: sPitPt.y - rawSocketR * 0.24 * chain.above60Factor
   };
+  const rootHalfW = Math.max(9, Math.hypot(clampedPit.x - sCapPt.x, clampedPit.y - sCapPt.y) * 0.5);
+  const bicepHalfW = Math.max(10, landmarks.shoulderWidthPx * 0.135 * fitMult);
+  const cuffHalfW = isHalf ? bicepHalfW * 0.86 : bicepHalfW * 0.68;
 
-  // Perpendicular outward direction from torso rest to raised arm direction
+  // Seam normal pointing outward from armhole opening toward initial downward sleeve direction
+  const seamVec = unitVec(clampedPit.x - sCapPt.x, clampedPit.y - sCapPt.y, 0, 1);
+  const armholeOutDir = imageLeftSide
+    ? { x: -seamVec.y, y: seamVec.x }
+    : { x: seamVec.y, y: -seamVec.x };
   const sidePerp = (dir) => imageLeftSide ? { x: dir.y, y: -dir.x } : { x: -dir.y, y: dir.x };
 
-  // Build centerline sample function C(s) & half-width R(s) for s in [0, 1]
+  // Build centerline sample function C(s) & smooth half-width R(s) for s in [0, 1]
   let getFrame;
   if (isHalf) {
     // STRICT HALF-SLEEVE CLAMP: 40%-45% (42.5%) of upper-arm vector, width proportional ONLY to shoulderWidthPx!
     const clampedArmLen = Math.max(
-      landmarks.shoulderWidthPx * 0.30,
-      Math.min(landmarks.shoulderWidthPx * 0.54, chain.upperLen * 0.425)
+      landmarks.shoulderWidthPx * 0.28,
+      Math.min(landmarks.shoulderWidthPx * 0.48, chain.upperLen * 0.425)
     );
     const p0 = { x: (sCapPt.x + clampedPit.x) * 0.5, y: (sCapPt.y + clampedPit.y) * 0.5 };
-    const midDir = unitVec(
-      chain.restDir.x * 0.35 + chain.upperDir.x * 0.65,
-      chain.restDir.y * 0.35 + chain.upperDir.y * 0.65,
+    const startDir = unitVec(
+      armholeOutDir.x * 0.45 + chain.upperDir.x * 0.55,
+      armholeOutDir.y * 0.45 + chain.upperDir.y * 0.55,
       chain.upperDir.x,
       chain.upperDir.y
     );
-    const p1 = { x: p0.x + midDir.x * (clampedArmLen * 0.48), y: p0.y + midDir.y * (clampedArmLen * 0.48) };
+    const p1 = { x: p0.x + startDir.x * (clampedArmLen * 0.46), y: p0.y + startDir.y * (clampedArmLen * 0.46) };
     const p2 = { x: p0.x + chain.upperDir.x * clampedArmLen, y: p0.y + chain.upperDir.y * clampedArmLen };
 
     getFrame = (s) => {
       const center = evalQuadBezier(p0, p1, p2, s);
       const tang = evalQuadTangent(p0, p1, p2, s);
       const nrm = sidePerp(tang);
-      // Width proportional strictly to shoulder width: slight bicep curve + clean cuff taper
-      const halfW = socketRadius * (1.02 + 0.06 * Math.sin(s * Math.PI) - 0.14 * s);
+      // Smooth curved width tapering cleanly from exact armhole seam down to shoulder-proportional bicep cuff
+      const ease = s * s * (3 - 2 * s);
+      const halfW = rootHalfW * (1 - ease) + cuffHalfW * ease + Math.sin(s * Math.PI) * bicepHalfW * 0.06;
       return { center, nrm, halfW };
     };
   } else {
     // FULL-SLEEVE 2-SEGMENT GEOMETRY (Upper arm + Quadratic Bezier elbow joint + Forearm to Wrist)
-    const upperDist = Math.max(landmarks.shoulderWidthPx * 0.52, Math.min(landmarks.shoulderWidthPx * 1.30, chain.upperLen * 0.98));
-    const foreDist = Math.max(landmarks.shoulderWidthPx * 0.46, Math.min(landmarks.shoulderWidthPx * 1.25, chain.foreLen * 0.92));
+    const upperDist = Math.max(landmarks.shoulderWidthPx * 0.50, Math.min(landmarks.shoulderWidthPx * 1.25, chain.upperLen * 0.96));
+    const foreDist = Math.max(landmarks.shoulderWidthPx * 0.45, Math.min(landmarks.shoulderWidthPx * 1.20, chain.foreLen * 0.90));
 
     const pShoulder = { x: (sCapPt.x + clampedPit.x) * 0.5, y: (sCapPt.y + clampedPit.y) * 0.5 };
     const pElbow = { x: pShoulder.x + chain.upperDir.x * upperDist, y: pShoulder.y + chain.upperDir.y * upperDist };
     const pWrist = { x: pElbow.x + chain.foreDir.x * foreDist, y: pElbow.y + chain.foreDir.y * foreDist };
 
-    // Smooth elbow Bezier control points over s in [0.34, 0.70], midpoint sElbow = 0.52
     const sElStart = 0.34, sElMid = 0.52, sElEnd = 0.70;
     const lerpPt = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
     const elbP0 = lerpPt(pShoulder, pElbow, sElStart / sElMid);
     const elbP2 = lerpPt(pElbow, pWrist, (sElEnd - sElMid) / (1 - sElMid));
 
-    // Soft deltoid curve at s in [0, 0.24]
     const capTarget = lerpPt(pShoulder, pElbow, 0.24 / sElMid);
+    const capDir = unitVec(
+      armholeOutDir.x * 0.40 + chain.upperDir.x * 0.60,
+      armholeOutDir.y * 0.40 + chain.upperDir.y * 0.60,
+      chain.upperDir.x,
+      chain.upperDir.y
+    );
     const capCtrl = {
-      x: pShoulder.x + chain.restDir.x * (upperDist * 0.20),
-      y: pShoulder.y + chain.restDir.y * (upperDist * 0.20)
+      x: pShoulder.x + capDir.x * (upperDist * 0.22),
+      y: pShoulder.y + capDir.y * (upperDist * 0.22)
     };
 
     getFrame = (s) => {
@@ -767,8 +792,8 @@ function drawCurvedSleeveMesh(ctx, shadedCanvas, layout, sCapPt, sPitPt, chain, 
         tang = chain.foreDir;
       }
       const nrm = sidePerp(tang);
-      // Sculpted sleeve silhouette radius strictly scaled from shoulderWidthPx
-      const halfW = socketRadius * (1.04 - 0.36 * s + 0.05 * Math.sin(s * Math.PI * 1.4));
+      const ease = s * s * (3 - 2 * s);
+      const halfW = rootHalfW * (1 - ease) + cuffHalfW * ease + Math.sin(s * Math.PI) * bicepHalfW * 0.05;
       return { center, nrm, halfW };
     };
   }
@@ -777,20 +802,25 @@ function drawCurvedSleeveMesh(ctx, shadedCanvas, layout, sCapPt, sPitPt, chain, 
   const strips = 5;
 
   const sleevePt = (s, wNorm) => {
-    // At s = 0, blend inner seam smoothly to torso top corner (w = -1) & constrained armpit (w = +1)
+    if (s <= 0.001) {
+      const t = (wNorm + 1) * 0.5;
+      return {
+        x: sCapPt.x + (clampedPit.x - sCapPt.x) * t,
+        y: sCapPt.y + (clampedPit.y - sCapPt.y) * t
+      };
+    }
     const { center, nrm, halfW } = getFrame(s);
-    let px = center.x + nrm.x * wNorm * halfW;
-    let py = center.y + nrm.y * wNorm * halfW;
-    if (s <= 0.14) {
-      const k = 1 - s / 0.14;
-      const seamX = wNorm < 0
-        ? sCapPt.x + (center.x - sCapPt.x) * (1 + wNorm)
-        : center.x + (clampedPit.x - center.x) * wNorm;
-      const seamY = wNorm < 0
-        ? sCapPt.y + (center.y - sCapPt.y) * (1 + wNorm)
-        : center.y + (clampedPit.y - center.y) * wNorm;
-      px = px * (1 - k) + seamX * k;
-      py = py * (1 - k) + seamY * k;
+    const px = center.x + nrm.x * wNorm * halfW;
+    const py = center.y + nrm.y * wNorm * halfW;
+    if (s < 0.16) {
+      const k = 1 - s / 0.16;
+      const t = (wNorm + 1) * 0.5;
+      const seamX = sCapPt.x + (clampedPit.x - sCapPt.x) * t;
+      const seamY = sCapPt.y + (clampedPit.y - sCapPt.y) * t;
+      return {
+        x: px * (1 - k) + seamX * k,
+        y: py * (1 - k) + seamY * k
+      };
     }
     return { x: px, y: py };
   };
@@ -943,8 +973,8 @@ function draw3DArticulatedClothMesh(ctx, landmarks, garmentImg, meta, opts) {
   const layout = shadedCanvas._layout;
   const geom = computeTorsoCorners(landmarks, shadedCanvas, meta, opts, 0.92);
 
-  // 1. Draw isolated cylindrical torso mesh (completely decouples torso from sleeve lift!)
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.02, geom.collarRatio - 0.03), 0.94, opacity);
+  // 1. Draw isolated cylindrical torso mesh directly aligned at shoulder line (collarRatio)
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.06, geom.collarRatio), 0.94, opacity);
 
   // 2. Render independent curved sleeves behind/joined smoothly at shoulder seam
   const sleeveType = inferSleeveType(meta);
@@ -957,13 +987,48 @@ function draw3DArticulatedClothMesh(ctx, landmarks, garmentImg, meta, opts) {
     const leftChain = computeArmChain(geom.imgShoulders[0], leftArmEl, leftArmWr, true, landmarks.shoulderWidthPx, geom.torsoDrop, sleeveType);
     const rightChain = computeArmChain(geom.imgShoulders[1], rightArmEl, rightArmWr, false, landmarks.shoulderWidthPx, geom.torsoDrop, sleeveType);
 
-    const pitFrac = 0.25;
-    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFrac, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFrac };
-    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFrac, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFrac };
+    const leftRootSpan = sampleColBounds(layout.leftCols, 0, layout.uLeft, shadedCanvas.width, geom.collarRatio, 0.35);
+    const rightRootSpan = sampleColBounds(layout.rightCols, layout.xRight, layout.uRight, shadedCanvas.width, geom.collarRatio, 0.35);
+    const vSpan = Math.max(0.25, 0.94 - geom.collarRatio);
+    const pitFracL = Math.max(0.16, Math.min(0.42, (leftRootSpan.maxV - geom.collarRatio) / vSpan));
+    const pitFracR = Math.max(0.16, Math.min(0.42, (rightRootSpan.maxV - geom.collarRatio) / vSpan));
+
+    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFracL, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFracL };
+    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFracR, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFracR };
 
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout, geom.topL, pitL, leftChain, true, landmarks, geom.fitMult, opacity);
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout, geom.topR, pitR, rightChain, false, landmarks, geom.fitMult, opacity);
   }
+}
+
+let _fadeScratch = null;
+function getFadeScratch(w, h) {
+  if (!_fadeScratch) _fadeScratch = document.createElement("canvas");
+  if (_fadeScratch.width !== w || _fadeScratch.height !== h) {
+    _fadeScratch.width = w;
+    _fadeScratch.height = h;
+  }
+  const fctx = _fadeScratch.getContext("2d");
+  fctx.setTransform(1, 0, 0, 1, 0, 0);
+  fctx.clearRect(0, 0, w, h);
+  return fctx;
+}
+
+function compositeWithGracefulBottomFade(targetCtx, scratchCtx, canvasH, opacity, shouldFade) {
+  if (shouldFade) {
+    scratchCtx.save();
+    scratchCtx.globalCompositeOperation = "destination-in";
+    const grad = scratchCtx.createLinearGradient(0, canvasH * 0.78, 0, canvasH * 0.99);
+    grad.addColorStop(0, "rgba(0,0,0,1)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    scratchCtx.fillStyle = grad;
+    scratchCtx.fillRect(0, 0, scratchCtx.canvas.width, canvasH);
+    scratchCtx.restore();
+  }
+  targetCtx.save();
+  targetCtx.globalAlpha = opacity;
+  targetCtx.drawImage(scratchCtx.canvas, 0, 0);
+  targetCtx.restore();
 }
 
 // ==================== LOWER-BODY ARTICULATED PANTS MESH ====================
@@ -976,6 +1041,8 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
   const sw = shadedCanvas.width;
   const sh = shadedCanvas.height;
   const layout = shadedCanvas._layout;
+
+  const fctx = getFadeScratch(ctx.canvas.width, ctx.canvas.height);
 
   // Anatomical left/right ordering on image
   const isLeftAnatLeft = landmarks.leftHip.x <= landmarks.rightHip.x;
@@ -994,20 +1061,18 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
 
   const expandHip = (pt) => ({
     x: hMid.x + (pt.x - hMid.x) * waistExpand + offX,
-    y: pt.y - landmarks.torsoHeightPx * 0.14 + offY
+    y: pt.y - landmarks.torsoHeightPx * 0.04 + offY
   });
 
   const waistL = expandHip(lHip);
   const waistR = expandHip(rHip);
-  const hipMidShift = { x: (waistL.x + waistR.x) * 0.5, y: (waistL.y + waistR.y) * 0.5 + landmarks.torsoHeightPx * 0.14 };
+  const hipMidShift = { x: (waistL.x + waistR.x) * 0.5, y: (waistL.y + waistR.y) * 0.5 + landmarks.torsoHeightPx * 0.04 };
   const crotchY = Math.max(waistL.y, waistR.y) + hipSpan * 0.44;
   const pelvisCenter = { x: hipMidShift.x, y: crotchY };
 
-  // 1. Pelvis / Waistband block (v in [0.06, 0.37])
+  // 1. Pelvis / Waistband block (v in [0.06, 0.37]) drawn opaque onto offscreen fade scratch
   const pelvisRows = 5;
   const pelvisCols = 8;
-  ctx.save();
-  ctx.globalAlpha = opacity;
   for (let r = 0; r < pelvisRows; r++) {
     const v0 = 0.06 + 0.31 * (r / pelvisRows);
     const v1 = 0.06 + 0.31 * ((r + 1) / pelvisRows);
@@ -1037,11 +1102,10 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
       const s00 = { x: u00 * sw, y: v0 * sh }, s10 = { x: u10 * sw, y: v0 * sh };
       const s01 = { x: u01 * sw, y: v1 * sh }, s11 = { x: u11 * sw, y: v1 * sh };
 
-      drawTexturedTriangle(ctx, shadedCanvas, s00, s10, s11, p00, p10, p11);
-      drawTexturedTriangle(ctx, shadedCanvas, s00, s11, s01, p00, p11, p01);
+      drawTexturedTriangle(fctx, shadedCanvas, s00, s10, s11, p00, p10, p11);
+      drawTexturedTriangle(fctx, shadedCanvas, s00, s11, s01, p00, p11, p01);
     }
   }
-  ctx.restore();
 
   // 2. Two-segment articulated leg meshes (Thigh: Hip->Knee, Calf: Knee->Ankle with rounded knee Bezier)
   const renderLeg = (hipJoint, kneeJoint, ankleJoint, legRows, isLeftLeg) => {
@@ -1081,31 +1145,14 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
       const r0 = sampleRowBounds(legRows, v0, sh, isLeftLeg ? 0.20 : 0.52, isLeftLeg ? 0.48 : 0.80);
       const r1 = sampleRowBounds(legRows, v1, sh, isLeftLeg ? 0.20 : 0.52, isLeftLeg ? 0.48 : 0.80);
 
-      // Width preserves Slim/Cargo/Palazzo proportions from PNG silhouette
       const wFactor0 = (r0.maxU - r0.minU) / 0.22;
       const wFactor1 = (r1.maxU - r1.minU) / 0.22;
       const hw0 = baseHalfW * Math.max(0.55, Math.min(1.65, wFactor0));
       const hw1 = baseHalfW * Math.max(0.55, Math.min(1.65, wFactor1));
 
-      // Graceful fading if knees or ankles are outside camera frame
-      const sMid = (s0 + s1) * 0.5;
-      const yMid = (c0.p.y + c1.p.y) * 0.5;
-      let fadeAlpha = 1.0;
-      if (!landmarks.kneesVisible && sMid > 0.36) {
-        fadeAlpha *= Math.max(0, 1 - (sMid - 0.36) / 0.38);
-      } else if (!landmarks.anklesVisible && sMid > 0.56) {
-        fadeAlpha *= Math.max(0, 1 - (sMid - 0.56) / 0.38);
-      }
-      if (yMid > canvasH * 0.86) {
-        fadeAlpha *= Math.max(0, 1 - (yMid - canvasH * 0.86) / (canvasH * 0.14));
-      }
-      if (fadeAlpha <= 0.02) continue;
-
       const perp = (d) => ({ x: -d.y, y: d.x });
       const n0 = perp(c0.d), n1 = perp(c1.d);
 
-      ctx.save();
-      ctx.globalAlpha = opacity * fadeAlpha;
       for (let j = 0; j < strips; j++) {
         const t0 = j / strips, t1 = (j + 1) / strips;
         const w0 = (t0 - 0.5) * 2, w1 = (t1 - 0.5) * 2;
@@ -1119,15 +1166,15 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
         const sv01 = { x: (r1.minU + (r1.maxU - r1.minU) * t0) * sw, y: v1 * sh };
         const sv11 = { x: (r1.minU + (r1.maxU - r1.minU) * t1) * sw, y: v1 * sh };
 
-        drawTexturedTriangle(ctx, shadedCanvas, sv00, sv10, sv11, p00, p10, p11);
-        drawTexturedTriangle(ctx, shadedCanvas, sv00, sv11, sv01, p00, p11, p01);
+        drawTexturedTriangle(fctx, shadedCanvas, sv00, sv10, sv11, p00, p10, p11);
+        drawTexturedTriangle(fctx, shadedCanvas, sv00, sv11, sv01, p00, p11, p01);
       }
-      ctx.restore();
     }
   };
 
   renderLeg(lHip, lKnee, lAnkle, layout.leftLegRows, true);
   renderLeg(rHip, rKnee, rAnkle, layout.rightLegRows, false);
+  compositeWithGracefulBottomFade(ctx, fctx, canvasH, opacity, !landmarks.anklesVisible);
 }
 
 // ==================== LADIES DRESSES BODICE + FLARED SKIRT MESH ====================
@@ -1143,7 +1190,7 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
   // 1. Fit Bodice to Shoulders (11, 12) and Waist/Hips (23, 24)
   const vWaist = 0.43;
   const geom = computeTorsoCorners(landmarks, shadedCanvas, meta, opts, vWaist);
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.02, geom.collarRatio - 0.03), vWaist, opacity);
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.06, geom.collarRatio), vWaist, opacity);
 
   // 2. Smooth Curved Sleeves if dress has Half or Full sleeves (Kurti / Midi Dress)
   const sleeveType = inferSleeveType(meta);
@@ -1156,15 +1203,20 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const leftChain = computeArmChain(geom.imgShoulders[0], leftArmEl, leftArmWr, true, landmarks.shoulderWidthPx, geom.torsoDrop, sleeveType);
     const rightChain = computeArmChain(geom.imgShoulders[1], rightArmEl, rightArmWr, false, landmarks.shoulderWidthPx, geom.torsoDrop, sleeveType);
 
-    const pitFrac = 0.56;
-    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFrac, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFrac };
-    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFrac, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFrac };
+    const leftRootSpan = sampleColBounds(layout.leftCols, 0, layout.uLeft, sw, geom.collarRatio, 0.34);
+    const rightRootSpan = sampleColBounds(layout.rightCols, layout.xRight, layout.uRight, sw, geom.collarRatio, 0.34);
+    const bSpan = Math.max(0.18, vWaist - geom.collarRatio);
+    const pitFracL = Math.max(0.32, Math.min(0.68, (leftRootSpan.maxV - geom.collarRatio) / bSpan));
+    const pitFracR = Math.max(0.32, Math.min(0.68, (rightRootSpan.maxV - geom.collarRatio) / bSpan));
+
+    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFracL, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFracL };
+    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFracR, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFracR };
 
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout, geom.topL, pitL, leftChain, true, landmarks, geom.fitMult, opacity);
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout, geom.topR, pitR, rightChain, false, landmarks, geom.fitMult, opacity);
   }
 
-  // 3. Flared Skirt extending downward toward Knees (25, 26) or Ankles (27, 28) based on garmentLength
+  // 3. Flared Skirt extending downward toward Knees (25, 26) or Ankles (27, 28) on clean offscreen scratch (zero seam artifacts!)
   const vHem = meta.garmentLength === "MAXI" ? 0.96 : meta.garmentLength === "KNEE" ? 0.84 : 0.89;
   const waistMid = { x: (geom.botL.x + geom.botR.x) * 0.5, y: (geom.botL.y + geom.botR.y) * 0.5 };
   const waistW = Math.max(24, Math.hypot(geom.botR.x - geom.botL.x, geom.botR.y - geom.botL.y));
@@ -1191,6 +1243,7 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
   const bWaist = sampleRowBounds(layout.fullRows, vWaist, sh, 0.28, 0.72);
   const waistFillRatio = Math.max(0.68, Math.min(1.05, (bWaist.maxU - bWaist.minU) / geom.spanRatio));
 
+  const fctx = getFadeScratch(ctx.canvas.width, ctx.canvas.height);
   for (let r = 0; r < rows; r++) {
     const s0 = r / rows;
     const s1 = (r + 1) / rows;
@@ -1203,24 +1256,9 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const b0 = sampleRowBounds(layout.fullRows, v0, sh, 0.20, 0.80);
     const b1 = sampleRowBounds(layout.fullRows, v1, sh, 0.20, 0.80);
 
-    // Match bodice waist pixel span seamlessly at s=0, then flare A-line skirt organically
     const w0 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s0, 0.85));
     const w1 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s1, 0.85));
 
-    const yMid = (c0.y + c1.y) * 0.5;
-    let fadeAlpha = 1.0;
-    if (!landmarks.kneesVisible && s0 > 0.35) {
-      fadeAlpha *= Math.max(0, 1 - (s0 - 0.35) / 0.42);
-    } else if (!landmarks.anklesVisible && meta.garmentLength === "MAXI" && s0 > 0.60) {
-      fadeAlpha *= Math.max(0, 1 - (s0 - 0.60) / 0.35);
-    }
-    if (yMid > canvasH * 0.87) {
-      fadeAlpha *= Math.max(0, 1 - (yMid - canvasH * 0.87) / (canvasH * 0.13));
-    }
-    if (fadeAlpha <= 0.02) continue;
-
-    ctx.save();
-    ctx.globalAlpha = opacity * fadeAlpha;
     for (let c = 0; c < cols; c++) {
       const f0 = c / cols, f1 = (c + 1) / cols;
       const d0 = f0 - 0.5, d1 = f1 - 0.5;
@@ -1237,11 +1275,12 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
       const s01 = { x: (b1.minU + (b1.maxU - b1.minU) * f0) * sw, y: v1 * sh };
       const s11 = { x: (b1.minU + (b1.maxU - b1.minU) * f1) * sw, y: v1 * sh };
 
-      drawTexturedTriangle(ctx, shadedCanvas, s00, s10, s11, p00, p10, p11);
-      drawTexturedTriangle(ctx, shadedCanvas, s00, s11, s01, p00, p11, p01);
+      drawTexturedTriangle(fctx, shadedCanvas, s00, s10, s11, p00, p10, p11);
+      drawTexturedTriangle(fctx, shadedCanvas, s00, s11, s01, p00, p11, p01);
     }
-    ctx.restore();
   }
+  const skirtNeedsFade = !landmarks.anklesVisible && hemCenter.y > canvasH * 0.84;
+  compositeWithGracefulBottomFade(ctx, fctx, canvasH, opacity, skirtNeedsFade);
 }
 
 function drawTexturedTriangle(ctx, img, s0, s1, s2, d0, d1, d2) {
