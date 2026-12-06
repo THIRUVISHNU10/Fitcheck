@@ -902,11 +902,12 @@ function drawCurvedSleeveMesh(ctx, shadedCanvas, tube, sCapPt, sPitPt, sBone, ch
   const segs = isHalf ? 10 : 16;
   const strips = 4;
 
-  // Slightly tuck s = 0 shoulder cap inside torso corner so seam stitches smoothly with zero bump
+  // Ensure rounded deltoid shoulder cap transitions along shoulder-to-arm curve (never spikes upward above topL/topR)
   const shoulderCap = {
-    x: sCapPt.x + sideDirSign * 3.0,
-    y: sCapPt.y + 2.0
+    x: sCapPt.x + sideDirSign * 2.5,
+    y: sCapPt.y + 1.0
   };
+  const armGoingDown = chain.upperDir.y > 0.20;
 
   const sleevePt = (s, wNorm) => {
     const t = (wNorm + 1) * 0.5;
@@ -917,9 +918,13 @@ function drawCurvedSleeveMesh(ctx, shadedCanvas, tube, sCapPt, sPitPt, sBone, ch
     if (s <= 0.001) return seamPt;
     const { center, nrm, halfW } = getFrame(s);
     const px = center.x + nrm.x * wNorm * halfW;
-    const py = center.y + nrm.y * wNorm * halfW;
-    if (s < 0.22) {
-      const k = Math.pow(1 - s / 0.22, 1.4);
+    let py = center.y + nrm.y * wNorm * halfW;
+    // Prevent sleeve top outline from peeking above shoulder seam line when arm is lowered
+    if (armGoingDown && wNorm < 0 && s < 0.30 && py < shoulderCap.y + 1.5) {
+      py = shoulderCap.y + 1.5 + (shoulderCap.y + 1.5 - py) * 0.15;
+    }
+    if (s < 0.28) {
+      const k = Math.pow(1 - s / 0.28, 1.5);
       return { x: px * (1 - k) + seamPt.x * k, y: py * (1 - k) + seamPt.y * k };
     }
     return { x: px, y: py };
@@ -1059,15 +1064,24 @@ function computeTorsoCorners(landmarks, shadedCanvas, meta, opts, bottomRatio = 
   };
 }
 
-function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity) {
+function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity, vShoulderL = vTop, vShoulderR = vTop) {
   const sw = shadedCanvas.width;
   const sh = shadedCanvas.height;
   const uLeft = 0.5 - geom.spanRatio * 0.5;
   const uRight = 0.5 + geom.spanRatio * 0.5;
 
+  // Map outer torso corners directly to true PNG shoulder seam V (eliminates transparent corner notch!)
+  const vTopAt = (u) => {
+    const dCenter = Math.abs(u - 0.5) / Math.max(0.10, geom.spanRatio * 0.5);
+    const slopeT = Math.max(0, Math.min(1, (dCenter - 0.42) / 0.58));
+    const sEdge = u < 0.5 ? vShoulderL : vShoulderR;
+    return vTop + (sEdge - vTop) * Math.pow(slopeT, 1.15);
+  };
+
   const mapCoreUV = (u, v) => {
     const nu = (u - uLeft) / (uRight - uLeft);
-    const nv = (v - vTop) / (vBot - vTop);
+    const localVTop = vTopAt(u);
+    const nv = (v - localVTop) / Math.max(0.15, vBot - localVTop);
     const topX = geom.topL.x + (geom.topR.x - geom.topL.x) * nu;
     const topY = geom.topL.y + (geom.topR.y - geom.topL.y) * nu;
     const botX = geom.botL.x + (geom.botR.x - geom.botL.x) * nu;
@@ -1078,29 +1092,35 @@ function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity) {
     const halfCore = geom.spanRatio * 0.52;
     const t = Math.max(-1, Math.min(1, (u - 0.5) / halfCore));
     const zBulge = Math.sqrt(Math.max(0, 1 - t * t));
-    const chestWave = Math.sin(Math.min(1, Math.max(0, (v - vTop) / Math.max(0.2, vBot - vTop))) * Math.PI);
+    const chestWave = Math.sin(Math.min(1, Math.max(0, nv)) * Math.PI);
     y -= zBulge * chestWave * geom.torsoDrop * 0.032 * geom.depth;
     x += geom.yawSin * (1 - t * t) * Math.hypot(geom.topR.x - geom.topL.x, geom.topR.y - geom.topL.y) * 0.045 * geom.depth;
     return { x, y };
   };
 
-  const cols = 8;
+  const cols = 10;
   const rows = 10;
   ctx.save();
   ctx.globalAlpha = opacity;
-  for (let r = 0; r < rows; r++) {
-    const actualV0 = r === 0 ? Math.max(0, vTop - 0.04) : vTop + (vBot - vTop) * (r / rows);
-    const vEnd = vTop + (vBot - vTop) * ((r + 1) / rows);
+  for (let c = 0; c < cols; c++) {
+    const u0 = uLeft + (uRight - uLeft) * (c / cols);
+    const u1 = uLeft + (uRight - uLeft) * ((c + 1) / cols);
+    const vt0 = vTopAt(u0);
+    const vt1 = vTopAt(u1);
 
-    for (let c = 0; c < cols; c++) {
-      const u0 = uLeft + (uRight - uLeft) * (c / cols);
-      const u1 = uLeft + (uRight - uLeft) * ((c + 1) / cols);
+    for (let r = 0; r < rows; r++) {
+      const f0 = r / rows;
+      const f1 = (r + 1) / rows;
+      const svY00 = r === 0 ? Math.max(0, vt0 - 0.025) : vt0 + (vBot - vt0) * f0;
+      const svY10 = r === 0 ? Math.max(0, vt1 - 0.025) : vt1 + (vBot - vt1) * f0;
+      const svY01 = vt0 + (vBot - vt0) * f1;
+      const svY11 = vt1 + (vBot - vt1) * f1;
 
-      const p00 = mapCoreUV(u0, actualV0), p10 = mapCoreUV(u1, actualV0);
-      const p01 = mapCoreUV(u0, vEnd), p11 = mapCoreUV(u1, vEnd);
+      const p00 = mapCoreUV(u0, svY00), p10 = mapCoreUV(u1, svY10);
+      const p01 = mapCoreUV(u0, svY01), p11 = mapCoreUV(u1, svY11);
 
-      const s00 = { x: u0 * sw, y: actualV0 * sh }, s10 = { x: u1 * sw, y: actualV0 * sh };
-      const s01 = { x: u0 * sw, y: vEnd * sh }, s11 = { x: u1 * sw, y: vEnd * sh };
+      const s00 = { x: u0 * sw, y: svY00 * sh }, s10 = { x: u1 * sw, y: svY10 * sh };
+      const s01 = { x: u0 * sw, y: svY01 * sh }, s11 = { x: u1 * sw, y: svY11 * sh };
 
       drawTexturedTriangle(ctx, shadedCanvas, s00, s10, s11, p00, p10, p11);
       drawTexturedTriangle(ctx, shadedCanvas, s00, s11, s01, p00, p11, p01);
@@ -1143,7 +1163,10 @@ function draw3DArticulatedClothMesh(ctx, landmarks, garmentImg, meta, opts) {
 
   renderSleeves();
   // 2. Draw crisp cylindrical torso mesh smoothly overlapping the armhole stitch line
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.06, geom.collarRatio), 0.94, opacity);
+  const vTopBase = Math.max(0.06, geom.collarRatio);
+  const vShL = layout.leftTube ? Math.max(vTopBase, layout.leftTube.rootMinV) : Math.max(vTopBase, 0.14);
+  const vShR = layout.rightTube ? Math.max(vTopBase, layout.rightTube.rootMinV) : Math.max(vTopBase, 0.14);
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopBase, 0.94, opacity, vShL, vShR);
 }
 
 let _fadeScratch = null;
@@ -1359,7 +1382,10 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
   }
 
   // 2. Fit Bodice to Shoulders (11, 12) and Waist/Hips (23, 24)
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, Math.max(0.06, geom.collarRatio), vWaist, opacity);
+  const vTopDress = Math.max(0.06, geom.collarRatio);
+  const vDressShL = layout.leftTube ? Math.max(vTopDress, layout.leftTube.rootMinV) : Math.max(vTopDress, 0.14);
+  const vDressShR = layout.rightTube ? Math.max(vTopDress, layout.rightTube.rootMinV) : Math.max(vTopDress, 0.14);
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopDress, vWaist, opacity, vDressShL, vDressShR);
 
   // 3. Flared Skirt extending downward toward Knees (25, 26) or Ankles (27, 28) on clean offscreen scratch (zero seam artifacts!)
   const vHem = meta.garmentLength === "MAXI" ? 0.96 : meta.garmentLength === "KNEE" ? 0.84 : 0.89;
