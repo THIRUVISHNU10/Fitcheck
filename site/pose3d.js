@@ -1430,16 +1430,27 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const w0 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s0, 0.85));
     const w1 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s1, 0.85));
 
+    const fTilt0 = 1 - s0;
+    const fTilt1 = 1 - s1;
+    const waistDx = geom.botR.x - geom.botL.x;
+    const waistDy = geom.botR.y - geom.botL.y;
+    const tiltDir = unitVec(waistDx, waistDy, 1, 0);
+
     for (let c = 0; c < cols; c++) {
       const f0 = c / cols, f1 = (c + 1) / cols;
       const d0 = f0 - 0.5, d1 = f1 - 0.5;
       const zCurve0 = Math.cos(d0 * Math.PI) * waistW * 0.025 * depth * s0;
       const zCurve1 = Math.cos(d1 * Math.PI) * waistW * 0.025 * depth * s0;
 
-      const p00 = { x: c0.x + d0 * w0, y: c0.y + zCurve0 };
-      const p10 = { x: c0.x + d1 * w0, y: c0.y + zCurve1 };
-      const p01 = { x: c1.x + d0 * w1, y: c1.y + zCurve0 };
-      const p11 = { x: c1.x + d1 * w1, y: c1.y + zCurve1 };
+      const tx0 = d0 * w0 * (1 - fTilt0 * (1 - tiltDir.x));
+      const tx1 = d1 * w0 * (1 - fTilt0 * (1 - tiltDir.x));
+      const bx0 = d0 * w1 * (1 - fTilt1 * (1 - tiltDir.x));
+      const bx1 = d1 * w1 * (1 - fTilt1 * (1 - tiltDir.x));
+
+      const p00 = { x: c0.x + tx0, y: c0.y + tiltDir.y * d0 * w0 * fTilt0 + zCurve0 };
+      const p10 = { x: c0.x + tx1, y: c0.y + tiltDir.y * d1 * w0 * fTilt0 + zCurve1 };
+      const p01 = { x: c1.x + bx0, y: c1.y + tiltDir.y * d0 * w1 * fTilt1 + zCurve0 };
+      const p11 = { x: c1.x + bx1, y: c1.y + tiltDir.y * d1 * w1 * fTilt1 + zCurve1 };
 
       const s00 = { x: (b0.minU + (b0.maxU - b0.minU) * f0) * sw, y: v0 * sh };
       const s10 = { x: (b0.minU + (b0.maxU - b0.minU) * f1) * sw, y: v0 * sh };
