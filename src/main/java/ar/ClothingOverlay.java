@@ -277,24 +277,42 @@ public class ClothingOverlay implements OverlayRenderer {
         int pw = rawPantsBgra.cols();
         int ph = rawPantsBgra.rows();
         Mat shaded = rawPantsBgra.clone();
-        // Graceful bottom fade if ankles are outside camera frame
-        if (!landmarks.areAnklesVisible()) {
-            byte[] px = new byte[pw * ph * 4];
-            shaded.get(0, 0, px);
-            int fadeStart = (int) (ph * 0.56);
-            for (int y = fadeStart; y < ph; y++) {
-                double keep = Math.max(0.0, 1.0 - (double) (y - fadeStart) / Math.max(1, ph - fadeStart));
-                for (int x = 0; x < pw; x++) {
-                    int idx = (y * pw + x) * 4 + 3;
-                    px[idx] = clampByte((px[idx] & 0xFF) * keep);
+        // Apply 3D cylindrical hip wrap shading, curved waistband arch & ankle graceful fade
+        byte[] px = new byte[pw * ph * 4];
+        shaded.get(0, 0, px);
+        double depth = Math.max(0.2, Math.min(1.6, adj.getDepthIntensity()));
+        double yawSinP = Math.sin(Math.toRadians(landmarks.getBodyYawDeg()));
+        int fadeStart = (int) (ph * 0.56);
+        for (int y = 0; y < ph; y++) {
+            double v = (double) y / Math.max(1, ph);
+            double waistLower = Math.max(0.0, Math.min(1.0, (v - 0.05) / 0.35));
+            for (int x = 0; x < pw; x++) {
+                int idx = (y * pw + x) * 4;
+                int a = px[idx + 3] & 0xFF;
+                if (a == 0) {
+                    continue;
+                }
+                double u = (double) x / Math.max(1, pw);
+                double t = Math.max(-1.0, Math.min(1.0, (u - 0.5) / 0.28));
+                double tYaw = Math.max(-1.0, Math.min(1.0, t - yawSinP * 0.30 * Math.min(1.4, depth)));
+                double edgeWrap = 1.0 - 0.14 * Math.pow(Math.abs(tYaw), 1.65) * Math.min(1.45, depth) * (0.65 + 0.35 * (1.0 - waistLower));
+                double frontLift = 0.032 * (1.0 - tYaw * tYaw) * Math.min(1.3, depth);
+                double shade = Math.max(0.70, Math.min(1.10, (0.94 + frontLift) * edgeWrap));
+                px[idx] = clampByte((px[idx] & 0xFF) * shade);
+                px[idx + 1] = clampByte((px[idx + 1] & 0xFF) * shade);
+                px[idx + 2] = clampByte((px[idx + 2] & 0xFF) * shade);
+                if (!landmarks.areAnklesVisible() && y >= fadeStart) {
+                    double keep = Math.max(0.0, 1.0 - (double) (y - fadeStart) / Math.max(1, ph - fadeStart));
+                    px[idx + 3] = clampByte(a * keep);
                 }
             }
-            shaded.put(0, 0, px);
         }
+        shaded.put(0, 0, px);
 
+        double hipDropPx = ph * 0.018 * (0.45 + 0.55 * depth);
         MatOfPoint2f srcPts = new MatOfPoint2f(
-                new Point(pw * 0.24, ph * 0.06),
-                new Point(pw * 0.76, ph * 0.06),
+                new Point(pw * 0.24, ph * 0.06 - hipDropPx),
+                new Point(pw * 0.76, ph * 0.06 - hipDropPx),
                 new Point(pw * 0.78, ph * 0.94),
                 new Point(pw * 0.22, ph * 0.94)
         );
@@ -339,7 +357,12 @@ public class ClothingOverlay implements OverlayRenderer {
         for (int y = 0; y < h; y++) {
             double ly = y - pad;
             double v = ly / sh;
+            double nv = Math.max(0.0, Math.min(1.0, (v - collarRatio) / Math.max(0.25, 0.92 - collarRatio)));
             double chestWeight = Math.max(0.0, Math.sin(Math.min(1.0, Math.max(0.0, (v - collarRatio) / 0.78)) * Math.PI));
+            double waistBell = Math.exp(-Math.pow((nv - 0.56) / 0.21, 2.0));
+            double hipSwell = Math.sin(Math.max(0.0, (nv - 0.62) / 0.38) * Math.PI * 0.58);
+            double contourScale = 1.0 - 0.042 * waistBell + 0.036 * hipSwell;
+            double hemProgress = Math.pow(Math.max(0.0, (nv - 0.25) / 0.75), 1.45);
 
             for (int x = 0; x < w; x++) {
                 double lx = x - pad;
@@ -351,14 +374,16 @@ public class ClothingOverlay implements OverlayRenderer {
 
                 double du = u - 0.5;
                 if (u >= 0.0 && u <= 1.0 && v >= 0.0 && v <= 1.0 && Math.abs(du) <= halfCore) {
-                    double t = du / halfCore;
+                    double t = Math.max(-1.0, Math.min(1.0, du / (halfCore * contourScale)));
                     double cylArc = (2.0 / Math.PI) * Math.asin(Math.max(-0.99, Math.min(0.99, t)));
                     double blendedT = t * (1.0 - 0.42 * depth) + cylArc * (0.42 * depth);
                     blendedT += Math.sin(yawRad) * 0.10 * (1.0 - t * t) * depth;
                     sx = (0.5 + blendedT * halfCore) * sw;
 
                     double zBulge = Math.sqrt(Math.max(0.0, 1.0 - t * t));
-                    sy = ly - zBulge * chestWeight * 0.028 * sh * depth;
+                    double hemCurve = ((1.0 - t * t) * 0.65 + zBulge * 0.35 - t * t * 0.42)
+                            * 0.042 * sw * (0.42 + 0.58 * depth) * hemProgress;
+                    sy = ly - zBulge * chestWeight * 0.022 * sh * depth - hemCurve;
                 } else if (u < 0.5 - halfCore) {
                     double rawReach = Math.min(1.0, ((0.5 - halfCore) - u) / (halfSleeve ? 0.24 : 0.20));
                     double smoothCurve = rawReach * rawReach * (3.0 - 2.0 * rawReach);
@@ -408,7 +433,9 @@ public class ClothingOverlay implements OverlayRenderer {
         for (int y = 0; y < h; y++) {
             double v = (double) (y - pad) / sh;
             double ny = (Math.max(0.0, Math.min(1.0, v)) - 0.36) * 0.34 * depth;
-            double hemDrop = v > 0.78 ? (1.0 - Math.min(0.25, (v - 0.78) * 0.25) * depth) : 1.0;
+            double hemDrop = v > 0.78 ? (1.0 - Math.min(0.22, (v - 0.78) * 0.22) * depth) : 1.0;
+            double waistLowerRaw = Math.max(0.0, Math.min(1.0, (v - 0.32) / 0.22));
+            double waistLower = waistLowerRaw * waistLowerRaw * (3.0 - 2.0 * waistLowerRaw);
 
             for (int x = 0; x < w; x++) {
                 int pIdx = (y * w + x) * 4;
@@ -417,13 +444,16 @@ public class ClothingOverlay implements OverlayRenderer {
                     continue;
                 }
                 double u = (double) (x - pad) / sw;
-                double t = Math.max(-1.0, Math.min(1.0, (u - 0.5) / Math.max(0.28, halfCore * 1.15)));
-                double nx = Math.max(-0.92, Math.min(0.92, t * 0.70 * depth - yawSin * 0.36));
+                double t = Math.max(-1.0, Math.min(1.0, (u - 0.5) / Math.max(0.28, halfCore * 1.12)));
+                double tYaw = Math.max(-1.0, Math.min(1.0, t - yawSin * 0.34 * Math.min(1.4, depth)));
+                double nx = Math.max(-0.92, Math.min(0.92, t * 0.72 * depth - yawSin * 0.36));
                 double nz = Math.sqrt(Math.max(0.12, 1.0 - nx * nx - ny * ny));
 
                 double ndotl = Math.max(0.0, nx * lx + ny * ly + nz * lz);
                 double fold = Math.sin(u * 22.0) * 0.018 * depth;
-                double shade = Math.max(0.72, Math.min(1.10, (0.75 + 0.33 * ndotl + fold) * hemDrop));
+                double edgeWrap = 1.0 - 0.14 * waistLower * Math.pow(Math.abs(tYaw), 1.65) * Math.min(1.45, depth);
+                double frontLift = 0.032 * waistLower * (1.0 - tYaw * tYaw) * Math.min(1.3, depth);
+                double shade = Math.max(0.68, Math.min(1.12, (0.76 + 0.32 * ndotl + fold + frontLift) * hemDrop * edgeWrap));
 
                 pixels[pIdx] = clampByte((pixels[pIdx] & 0xFF) * shade);
                 pixels[pIdx + 1] = clampByte((pixels[pIdx + 1] & 0xFF) * shade);

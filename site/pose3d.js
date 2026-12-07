@@ -318,9 +318,13 @@ function buildPoseMetrics(p) {
     if (p.leftEar.confidence >= 0.25 && p.rightEar.confidence < 0.2) earBias = -0.25;
     else if (p.rightEar.confidence >= 0.25 && p.leftEar.confidence < 0.2) earBias = 0.25;
   }
-  const zDiffBias = ((p.leftShoulder.z || 0) - (p.rightShoulder.z || 0)) * 0.8;
+  const shoulderZDiff = (p.leftShoulder.z || 0) - (p.rightShoulder.z || 0);
+  const hipZDiff = ((p.leftHip && p.leftHip.z) || 0) - ((p.rightHip && p.rightHip.z) || 0);
+  const zDiffBias = shoulderZDiff * 0.65 + hipZDiff * 0.35;
   const yawNorm = Math.max(-1, Math.min(1, noseOffset * 1.15 + earBias + zDiffBias));
   const bodyYawDeg = yawNorm * 38;
+  const hipYawNorm = Math.max(-1, Math.min(1, yawNorm * 0.56 + hipZDiff * 0.88));
+  const hipYawDeg = hipYawNorm * 38;
 
   const neckRatio = Math.abs(sMid.y - p.neckPosition.y) / Math.max(20, shWidth);
   const bodyPitchDeg = Math.max(-18, Math.min(18, (0.18 - neckRatio) * 75));
@@ -344,6 +348,7 @@ function buildPoseMetrics(p) {
     hipWidthPx: hipWidth,
     shoulderAngleDeg,
     bodyYawDeg,
+    hipYawDeg,
     bodyPitchDeg,
     estimatedBodyBuild,
     recommendedSize,
@@ -417,20 +422,54 @@ function getShadedGarmentCanvas(garmentImg, garmentMeta, yawDeg, depthIntensity,
   const halfCore = Math.max(0.24, (garmentMeta.shoulderSpanRatio || 0.54) * 0.62);
   const lx = 0.16, ly = -0.24, lz = 0.957;
 
+  // Measure horizontal garment silhouette per row for accurate outer waist & hip 3D wrap shading
+  const rowMidU = new Float32Array(h);
+  const rowHalfW = new Float32Array(h);
+  for (let y = 0; y < h; y++) {
+    let minX = w, maxX = -1;
+    const rowOff = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (d[rowOff + x * 4 + 3] > 20) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+    if (maxX >= minX) {
+      rowMidU[y] = (minX + maxX + 1) / (2 * w);
+      rowHalfW[y] = Math.max(0.14, (maxX - minX + 1) / (2 * w));
+    } else {
+      rowMidU[y] = 0.5;
+      rowHalfW[y] = halfCore;
+    }
+  }
+
   for (let y = 0; y < h; y++) {
     const v = y / h;
     const ny = (v - 0.36) * 0.34 * depthIntensity;
-    const hemDrop = v > 0.78 ? 1 - (v - 0.78) * 0.25 * depthIntensity : 1;
+    const hemDrop = v > 0.78 ? 1 - (v - 0.78) * 0.22 * depthIntensity : 1;
+    const wLowerRaw = Math.max(0, Math.min(1, (v - 0.32) / 0.22));
+    const wLower = wLowerRaw * wLowerRaw * (3 - 2 * wLowerRaw);
+    const rMid = rowMidU[y];
+    const rHalf = rowHalfW[y];
+
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4;
       if (d[idx + 3] === 0) continue;
       const u = x / w;
-      const t = Math.max(-1, Math.min(1, (u - 0.5) / halfCore));
-      const nx = Math.max(-0.92, Math.min(0.92, t * 0.70 * depthIntensity - yawSin * 0.36));
+      const tCore = Math.max(-1, Math.min(1, (u - 0.5) / halfCore));
+      const tRow = Math.max(-1, Math.min(1, (u - rMid) / rHalf));
+      const t = tCore * (1 - wLower) + tRow * wLower;
+
+      const tYaw = Math.max(-1, Math.min(1, t - yawSin * 0.34 * Math.min(1.4, depthIntensity)));
+      const nx = Math.max(-0.92, Math.min(0.92, t * 0.72 * depthIntensity - yawSin * 0.36));
       const nz = Math.sqrt(Math.max(0.12, 1 - nx * nx - ny * ny));
       const ndotl = Math.max(0, nx * lx + ny * ly + nz * lz);
       const fold = Math.sin(u * 22) * 0.018 * depthIntensity;
-      const shade = Math.max(0.72, Math.min(1.10, (0.75 + 0.33 * ndotl + fold) * hemDrop));
+
+      // Soft outer waist & hip cylindrical edge darkening + gentle center-front highlight
+      const edgeWrap = 1 - 0.14 * wLower * Math.pow(Math.abs(tYaw), 1.65) * Math.min(1.45, depthIntensity);
+      const frontLift = 0.032 * wLower * (1 - tYaw * tYaw) * Math.min(1.3, depthIntensity);
+      const shade = Math.max(0.68, Math.min(1.12, (0.76 + 0.32 * ndotl + fold + frontLift) * hemDrop * edgeWrap));
 
       d[idx] = Math.min(255, Math.round(d[idx] * shade));
       d[idx + 1] = Math.min(255, Math.round(d[idx + 1] * shade));
@@ -1030,9 +1069,13 @@ function computeTorsoCorners(landmarks, shadedCanvas, meta, opts, bottomRatio = 
 
   const yawRad = ((landmarks.bodyYawDeg || 0) * Math.PI) / 180;
   const yawSin = Math.sin(yawRad);
+  const hipYawRad = ((landmarks.hipYawDeg ?? landmarks.bodyYawDeg ?? 0) * Math.PI) / 180;
+  const hipYawSin = Math.sin(hipYawRad);
   const widthExpand = 1.18 * fitMult;
   const nearScaleL = 1 - 0.08 * yawSin * depth;
   const nearScaleR = 1 + 0.08 * yawSin * depth;
+  const hipNearScaleL = 1 - 0.09 * hipYawSin * depth;
+  const hipNearScaleR = 1 + 0.09 * hipYawSin * depth;
 
   const expand = (mid, pt, sx, ox, oy, pScale) => ({
     x: mid.x + (pt.x - mid.x) * sx * pScale + ox,
@@ -1045,8 +1088,8 @@ function computeTorsoCorners(landmarks, shadedCanvas, meta, opts, bottomRatio = 
 
   let topL = expand(landmarks.shoulderMid, imgShoulders[0], widthExpand, shiftX, shiftY, nearScaleL);
   let topR = expand(landmarks.shoulderMid, imgShoulders[1], widthExpand, shiftX, shiftY, nearScaleR);
-  let botL = expand(landmarks.hipMid, imgHips[0], hipExpand, shiftX, shiftY + (torsoDrop - landmarks.torsoHeightPx) * 0.82, nearScaleL);
-  let botR = expand(landmarks.hipMid, imgHips[1], hipExpand, shiftX, shiftY + (torsoDrop - landmarks.torsoHeightPx) * 0.82, nearScaleR);
+  let botL = expand(landmarks.hipMid, imgHips[0], hipExpand, shiftX, shiftY + (torsoDrop - landmarks.torsoHeightPx) * 0.82, hipNearScaleL);
+  let botR = expand(landmarks.hipMid, imgHips[1], hipExpand, shiftX, shiftY + (torsoDrop - landmarks.torsoHeightPx) * 0.82, hipNearScaleR);
 
   if (Math.abs(opts.tiltDeg || 0) > 0.05) {
     const rad = (opts.tiltDeg * Math.PI) / 180;
@@ -1060,11 +1103,93 @@ function computeTorsoCorners(landmarks, shadedCanvas, meta, opts, bottomRatio = 
   return {
     topL, topR, botL, botR,
     imgShoulders, imgHips, isImgLeftAnatomicalLeft,
-    torsoDrop, yawSin, depth, spanRatio, collarRatio, fitMult
+    torsoDrop, yawSin, hipYawSin, depth, spanRatio, collarRatio, fitMult,
+    garmentType: meta?.type || "TSHIRT"
   };
 }
 
-function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity, vShoulderL = vTop, vShoulderR = vTop) {
+function getTorsoSurfaceOpts(meta, isDressBodice = false) {
+  if (isDressBodice) {
+    return {
+      isDressBodice: true,
+      waistIn: meta?.garmentLength === "KNEE" ? 0.052 : 0.072,
+      hipOut: 0,
+      hemArch: 0
+    };
+  }
+  const type = meta?.type || "TSHIRT";
+  if (type === "JACKET") {
+    return { isDressBodice: false, waistIn: 0.030, hipOut: 0.024, hemArch: 0.072 };
+  }
+  if (type === "SHIRT") {
+    return { isDressBodice: false, waistIn: 0.048, hipOut: 0.040, hemArch: 0.105 };
+  }
+  return { isDressBodice: false, waistIn: 0.044, hipOut: 0.038, hemArch: 0.088 };
+}
+
+function evalTorsoSurfacePoint(geom, nu, nv, surfaceOpts = {}) {
+  const nvC = Math.max(0, Math.min(1, nv));
+  const tRaw = Math.max(-1, Math.min(1, (nu - 0.5) * 2));
+  const depthNorm = Math.max(0.2, Math.min(1.6, geom.depth));
+
+  const topMidX = (geom.topL.x + geom.topR.x) * 0.5;
+  const topMidY = (geom.topL.y + geom.topR.y) * 0.5;
+  const botMidX = (geom.botL.x + geom.botR.x) * 0.5;
+  const botMidY = (geom.botL.y + geom.botR.y) * 0.5;
+
+  // Allow collar tips slightly above nv=0 to follow shoulder-to-hip centerline cleanly
+  const rowCx = topMidX + (botMidX - topMidX) * nv;
+  const rowCy = topMidY + (botMidY - topMidY) * nv;
+
+  let contourScale = 1.0;
+  if (surfaceOpts.isDressBodice) {
+    const wT = Math.max(0, (nvC - 0.18) / 0.82);
+    contourScale = 1 - (surfaceOpts.waistIn ?? 0.068) * (0.5 - 0.5 * Math.cos(Math.PI * wT));
+  } else {
+    const waistBell = Math.exp(-Math.pow((nvC - 0.56) / 0.21, 2));
+    const hipSwell = Math.sin(Math.max(0, (nvC - 0.62) / 0.38) * Math.PI * 0.58);
+    contourScale = 1 - (surfaceOpts.waistIn ?? 0.044) * waistBell + (surfaceOpts.hipOut ?? 0.038) * hipSwell;
+  }
+
+  const halfSpanX = ((geom.topR.x - geom.topL.x) * (1 - nv) + (geom.botR.x - geom.botL.x) * nv) * 0.5 * contourScale;
+  const halfSpanY = ((geom.topR.y - geom.topL.y) * (1 - nv) + (geom.botR.y - geom.botL.y) * nv) * 0.5 * contourScale;
+
+  const cylArcT = Math.sin(tRaw * Math.PI * 0.44) / Math.sin(Math.PI * 0.44);
+  const wrapXBlend = Math.min(0.42, 0.26 * depthNorm) * Math.max(0, Math.min(1, nvC * 1.35));
+  const tWrapped = tRaw + (cylArcT - tRaw) * wrapXBlend;
+
+  let x = rowCx + halfSpanX * tWrapped;
+  let y = rowCy + halfSpanY * tWrapped;
+
+  const zEllip = Math.sqrt(Math.max(0, 1 - tRaw * tRaw));
+  const localYawSin = geom.yawSin * (1 - nvC * 0.72) + (geom.hipYawSin ?? geom.yawSin) * (nvC * 0.72);
+  const rowW = Math.hypot(halfSpanX * 2, halfSpanY * 2);
+
+  x += localYawSin * (0.45 * zEllip + 0.55 * (1 - tRaw * tRaw)) * rowW * 0.068 * depthNorm;
+
+  const chestWave = Math.sin(Math.min(1, nvC * 1.15) * Math.PI);
+  y -= zEllip * chestWave * geom.torsoDrop * 0.022 * depthNorm;
+
+  const downAxis = unitVec(botMidX - topMidX, botMidY - topMidY, 0, 1);
+  if (surfaceOpts.isDressBodice) {
+    const waistWave = Math.pow(nvC, 1.35);
+    const waistDip = zEllip * waistWave * rowW * 0.036 * depthNorm;
+    x += downAxis.x * waistDip;
+    y += downAxis.y * waistDip;
+  } else {
+    const hemProgress = Math.pow(Math.max(0, (nvC - 0.25) / 0.75), 1.45);
+    const centerDipFrac = (1 - tRaw * tRaw) * 0.65 + zEllip * 0.35;
+    const cornerLiftFrac = tRaw * tRaw * 0.42;
+    const hemArchAmp = rowW * (surfaceOpts.hemArch ?? 0.088) * (0.42 + 0.58 * depthNorm);
+    const hemShift = hemArchAmp * hemProgress * (centerDipFrac - cornerLiftFrac);
+    x += downAxis.x * hemShift;
+    y += downAxis.y * hemShift;
+  }
+
+  return { x, y };
+}
+
+function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity, vShoulderL = vTop, vShoulderR = vTop, surfaceOpts = {}) {
   const sw = shadedCanvas.width;
   const sh = shadedCanvas.height;
   const uLeft = 0.5 - geom.spanRatio * 0.5;
@@ -1082,24 +1207,11 @@ function drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTop, vBot, opacity, vShould
     const nu = (u - uLeft) / (uRight - uLeft);
     const localVTop = vTopAt(u);
     const nv = (v - localVTop) / Math.max(0.15, vBot - localVTop);
-    const topX = geom.topL.x + (geom.topR.x - geom.topL.x) * nu;
-    const topY = geom.topL.y + (geom.topR.y - geom.topL.y) * nu;
-    const botX = geom.botL.x + (geom.botR.x - geom.botL.x) * nu;
-    const botY = geom.botL.y + (geom.botR.y - geom.botL.y) * nu;
-    let x = topX + (botX - topX) * nv;
-    let y = topY + (botY - topY) * nv;
-
-    const halfCore = geom.spanRatio * 0.52;
-    const t = Math.max(-1, Math.min(1, (u - 0.5) / halfCore));
-    const zBulge = Math.sqrt(Math.max(0, 1 - t * t));
-    const chestWave = Math.sin(Math.min(1, Math.max(0, nv)) * Math.PI);
-    y -= zBulge * chestWave * geom.torsoDrop * 0.032 * geom.depth;
-    x += geom.yawSin * (1 - t * t) * Math.hypot(geom.topR.x - geom.topL.x, geom.topR.y - geom.topL.y) * 0.045 * geom.depth;
-    return { x, y };
+    return evalTorsoSurfacePoint(geom, nu, nv, surfaceOpts);
   };
 
-  const cols = 10;
-  const rows = 10;
+  const cols = 14;
+  const rows = 12;
   ctx.save();
   ctx.globalAlpha = opacity;
   for (let c = 0; c < cols; c++) {
@@ -1135,8 +1247,9 @@ function draw3DArticulatedClothMesh(ctx, landmarks, garmentImg, meta, opts) {
   const shadedCanvas = getShadedGarmentCanvas(garmentImg, meta, landmarks.bodyYawDeg || 0, depth, Boolean(opts.isBack));
   const layout = shadedCanvas._layout;
   const geom = computeTorsoCorners(landmarks, shadedCanvas, meta, opts, 0.92);
+  const surfaceOpts = getTorsoSurfaceOpts(meta, false);
 
-  // 1. Draw smooth curved sleeves first underneath the tailored shoulder seam (with >95 deg lift drawn over torso)
+  // 1. Draw smooth curved sleeves first underneath the tailored shoulder seam
   const sleeveType = inferSleeveType(meta);
   const renderSleeves = () => {
     if (sleeveType === "SLEEVELESS" || sleeveType === "NONE") return;
@@ -1154,19 +1267,19 @@ function draw3DArticulatedClothMesh(ctx, landmarks, garmentImg, meta, opts) {
     const pitFracL = Math.max(0.18, Math.min(0.34, (lMaxV - geom.collarRatio) / vSpan));
     const pitFracR = Math.max(0.18, Math.min(0.34, (rMaxV - geom.collarRatio) / vSpan));
 
-    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFracL, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFracL };
-    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFracR, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFracR };
+    const pitL = evalTorsoSurfacePoint(geom, 0, pitFracL, surfaceOpts);
+    const pitR = evalTorsoSurfacePoint(geom, 1, pitFracR, surfaceOpts);
 
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout.leftTube, geom.topL, pitL, geom.imgShoulders[0], leftChain, true, landmarks, geom.fitMult, opacity);
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout.rightTube, geom.topR, pitR, geom.imgShoulders[1], rightChain, false, landmarks, geom.fitMult, opacity);
   };
 
   renderSleeves();
-  // 2. Draw crisp cylindrical torso mesh smoothly overlapping the armhole stitch line
+  // 2. Draw crisp cylindrical torso & waist/hip mesh with contoured side seams & curved bottom hem
   const vTopBase = Math.max(0.06, geom.collarRatio);
   const vShL = layout.leftTube ? Math.max(vTopBase, layout.leftTube.rootMinV) : Math.max(vTopBase, 0.14);
   const vShR = layout.rightTube ? Math.max(vTopBase, layout.rightTube.rootMinV) : Math.max(vTopBase, 0.14);
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopBase, 0.94, opacity, vShL, vShR);
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopBase, 0.94, opacity, vShL, vShR, surfaceOpts);
 }
 
 let _fadeScratch = null;
@@ -1237,26 +1350,42 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
   const hipMidShift = { x: (waistL.x + waistR.x) * 0.5, y: (waistL.y + waistR.y) * 0.5 + landmarks.torsoHeightPx * 0.04 };
   const crotchY = Math.max(waistL.y, waistR.y) + hipSpan * 0.44;
   const pelvisCenter = { x: hipMidShift.x, y: crotchY };
+  const hipAxis = unitVec(waistR.x - waistL.x, waistR.y - waistL.y, 1, 0);
+  const hipDown = { x: -hipAxis.y, y: hipAxis.x };
+  const hipYawSin = Math.sin(((landmarks.hipYawDeg ?? landmarks.bodyYawDeg ?? 0) * Math.PI) / 180);
+  const midTop = { x: (waistL.x + waistR.x) * 0.5, y: (waistL.y + waistR.y) * 0.5 };
+  const waistHalfW = Math.max(18, Math.hypot(waistR.x - waistL.x, waistR.y - waistL.y) * 0.5);
 
-  // 1. Pelvis / Waistband block (v in [0.06, 0.37]) drawn opaque onto offscreen fade scratch
-  const pelvisRows = 5;
-  const pelvisCols = 8;
+  const mapPelvis = (nu, nv) => {
+    const t = Math.max(-1, Math.min(1, (nu - 0.5) * 2));
+    const zEllip = Math.sqrt(Math.max(0, 1 - t * t));
+    // Rounded convex outer hip contour curving across greater trochanter into thighs
+    const hipRoundFactor = 1 + Math.sin(nv * Math.PI * 0.88) * 0.085 - Math.pow(nv, 2.2) * 0.045;
+    const rowHalfW = waistHalfW * hipRoundFactor;
+    const cylArcT = Math.sin(t * Math.PI * 0.44) / Math.sin(Math.PI * 0.44);
+    const tWrapped = t + (cylArcT - t) * Math.min(0.40, 0.25 * depth);
+
+    const cx = midTop.x + (pelvisCenter.x - midTop.x) * nv;
+    const cy = midTop.y + (crotchY - midTop.y) * nv;
+
+    let px = cx + hipAxis.x * rowHalfW * tWrapped + hipYawSin * zEllip * rowHalfW * 0.14 * depth;
+    let py = cy + hipAxis.y * rowHalfW * tWrapped;
+
+    // Curved contoured waistband & cylindrical Z-dip across hips (23, 24)
+    const waistCurve = ((1 - t * t) * 0.65 + zEllip * 0.35 - t * t * 0.35) * waistHalfW * 0.12 * (0.45 + 0.55 * depth) * (1 - 0.55 * nv);
+    px += hipDown.x * waistCurve;
+    py += hipDown.y * waistCurve;
+    return { x: px, y: py };
+  };
+
+  // 1. Curved Pelvis / Waistband block (v in [0.06, 0.37]) with 14 horizontal segments
+  const pelvisRows = 7;
+  const pelvisCols = 14;
   for (let r = 0; r < pelvisRows; r++) {
     const v0 = 0.06 + 0.31 * (r / pelvisRows);
     const v1 = 0.06 + 0.31 * ((r + 1) / pelvisRows);
     const b0 = sampleRowBounds(layout.fullRows, v0, sh, 0.24, 0.76);
     const b1 = sampleRowBounds(layout.fullRows, v1, sh, 0.24, 0.76);
-
-    const mapPelvis = (nu, nv) => {
-      const topX = waistL.x + (waistR.x - waistL.x) * nu;
-      const topY = waistL.y + (waistR.y - waistL.y) * nu;
-      const botL = { x: waistL.x * 0.96 + pelvisCenter.x * 0.04, y: crotchY };
-      const botR = { x: waistR.x * 0.96 + pelvisCenter.x * 0.04, y: crotchY };
-      const bx = botL.x + (botR.x - botL.x) * nu;
-      const by = botL.y + (botR.y - botL.y) * nu;
-      const zCurve = Math.sin(nu * Math.PI) * hipSpan * 0.035 * depth;
-      return { x: topX + (bx - topX) * nv, y: topY + (by - topY) * nv - zCurve * 0.4 };
-    };
 
     for (let c = 0; c < pelvisCols; c++) {
       const f0 = c / pelvisCols, f1 = (c + 1) / pelvisCols;
@@ -1275,12 +1404,13 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
     }
   }
 
-  // 2. Two-segment articulated leg meshes (Thigh: Hip->Knee, Calf: Knee->Ankle with rounded knee Bezier)
+  // 2. Two-segment articulated leg meshes smoothly flowing from curved outer hip contour into thighs & knees
   const renderLeg = (hipJoint, kneeJoint, ankleJoint, legRows, isLeftLeg) => {
-    const startCenter = {
-      x: isLeftLeg ? (waistL.x * 0.62 + pelvisCenter.x * 0.38) : (waistR.x * 0.62 + pelvisCenter.x * 0.38),
-      y: crotchY - hipSpan * 0.08
-    };
+    const pelvStart = isLeftLeg ? 0.0 : 0.48;
+    const pelvEnd = isLeftLeg ? 0.52 : 1.0;
+    const pOuter = mapPelvis(isLeftLeg ? pelvStart : pelvEnd, 1.0);
+    const pInner = mapPelvis(isLeftLeg ? pelvEnd : pelvStart, 1.0);
+    const startCenter = { x: (pOuter.x + pInner.x) * 0.5, y: (pOuter.y + pInner.y) * 0.5 };
     const kneePt = { x: kneeJoint.x + offX, y: kneeJoint.y + offY };
     const anklePt = { x: ankleJoint.x + offX, y: ankleJoint.y + offY };
 
@@ -1291,8 +1421,37 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const kP2 = lerpPt(kneePt, anklePt, (sB1 - sKnee) / (1 - sKnee));
 
     const segs = 12;
-    const strips = 5;
+    const strips = 8;
     const baseHalfW = hipSpan * 0.34 * fitMult;
+    const perp = (d) => ({ x: -d.y, y: d.x });
+
+    const evalLegCenter = (s) => {
+      if (s <= sB0) return { p: lerpPt(startCenter, kneePt, s / sKnee), d: unitVec(kneePt.x - startCenter.x, kneePt.y - startCenter.y, 0, 1) };
+      if (s < sB1) {
+        const lt = (s - sB0) / (sB1 - sB0);
+        return { p: evalQuadBezier(kP0, kneePt, kP2, lt), d: evalQuadTangent(kP0, kneePt, kP2, lt) };
+      }
+      return { p: lerpPt(kneePt, anklePt, (s - sKnee) / (1 - sKnee)), d: unitVec(anklePt.x - kneePt.x, anklePt.y - kneePt.y, 0, 1) };
+    };
+
+    const evalLegVertex = (s, tCol, rRow, legCenter, hw) => {
+      const n = perp(legCenter.d);
+      const w = (tCol - 0.5) * 2;
+      const zLeg = Math.sqrt(Math.max(0, 1 - w * w));
+      // Rounded outer hip-to-thigh curve transitioning smoothly into knee taper
+      const thighOuterArc = isLeftLeg ? Math.max(0, -w) : Math.max(0, w);
+      const outerSwell = thighOuterArc * Math.sin(Math.min(1, s / 0.38) * Math.PI) * hipSpan * 0.028 * depth;
+      let px = legCenter.p.x + n.x * w * hw + (isLeftLeg ? -outerSwell : outerSwell) + hipYawSin * (1 - w * w) * hw * 0.14 * depth;
+      let py = legCenter.p.y + n.y * w * hw + zLeg * hw * 0.055 * depth;
+
+      if (s < 0.32) {
+        const pSeam = mapPelvis(pelvStart + (pelvEnd - pelvStart) * tCol, 1.0);
+        const mix = Math.pow(1 - s / 0.32, 1.75);
+        px = px * (1 - mix) + pSeam.x * mix;
+        py = py * (1 - mix) + pSeam.y * mix;
+      }
+      return { x: px, y: py };
+    };
 
     for (let i = 0; i < segs; i++) {
       const s0 = i / segs;
@@ -1300,34 +1459,19 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
       const v0 = 0.35 + 0.60 * s0;
       const v1 = 0.35 + 0.60 * s1;
 
-      const evalLegCenter = (s) => {
-        if (s <= sB0) return { p: lerpPt(startCenter, kneePt, s / sKnee), d: unitVec(kneePt.x - startCenter.x, kneePt.y - startCenter.y, 0, 1) };
-        if (s < sB1) {
-          const lt = (s - sB0) / (sB1 - sB0);
-          return { p: evalQuadBezier(kP0, kneePt, kP2, lt), d: evalQuadTangent(kP0, kneePt, kP2, lt) };
-        }
-        return { p: lerpPt(kneePt, anklePt, (s - sKnee) / (1 - sKnee)), d: unitVec(anklePt.x - kneePt.x, anklePt.y - kneePt.y, 0, 1) };
-      };
-
       const c0 = evalLegCenter(s0), c1 = evalLegCenter(s1);
       const r0 = sampleRowBounds(legRows, v0, sh, isLeftLeg ? 0.20 : 0.52, isLeftLeg ? 0.48 : 0.80);
       const r1 = sampleRowBounds(legRows, v1, sh, isLeftLeg ? 0.20 : 0.52, isLeftLeg ? 0.48 : 0.80);
 
-      const wFactor0 = (r0.maxU - r0.minU) / 0.22;
-      const wFactor1 = (r1.maxU - r1.minU) / 0.22;
-      const hw0 = baseHalfW * Math.max(0.55, Math.min(1.65, wFactor0));
-      const hw1 = baseHalfW * Math.max(0.55, Math.min(1.65, wFactor1));
-
-      const perp = (d) => ({ x: -d.y, y: d.x });
-      const n0 = perp(c0.d), n1 = perp(c1.d);
+      const hw0 = baseHalfW * Math.max(0.55, Math.min(1.65, (r0.maxU - r0.minU) / 0.22));
+      const hw1 = baseHalfW * Math.max(0.55, Math.min(1.65, (r1.maxU - r1.minU) / 0.22));
 
       for (let j = 0; j < strips; j++) {
         const t0 = j / strips, t1 = (j + 1) / strips;
-        const w0 = (t0 - 0.5) * 2, w1 = (t1 - 0.5) * 2;
-        const p00 = { x: c0.p.x + n0.x * w0 * hw0, y: c0.p.y + n0.y * w0 * hw0 };
-        const p10 = { x: c0.p.x + n0.x * w1 * hw0, y: c0.p.y + n0.y * w1 * hw0 };
-        const p01 = { x: c1.p.x + n1.x * w0 * hw1, y: c1.p.y + n1.y * w0 * hw1 };
-        const p11 = { x: c1.p.x + n1.x * w1 * hw1, y: c1.p.y + n1.y * w1 * hw1 };
+        const p00 = evalLegVertex(s0, t0, r0, c0, hw0);
+        const p10 = evalLegVertex(s0, t1, r0, c0, hw0);
+        const p01 = evalLegVertex(s1, t0, r1, c1, hw1);
+        const p11 = evalLegVertex(s1, t1, r1, c1, hw1);
 
         const sv00 = { x: (r0.minU + (r0.maxU - r0.minU) * t0) * sw, y: v0 * sh };
         const sv10 = { x: (r0.minU + (r0.maxU - r0.minU) * t1) * sw, y: v0 * sh };
@@ -1358,6 +1502,7 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
   // 1. Smooth Curved Sleeves underneath bodice seam if dress has Half or Full sleeves (Kurti / Midi Dress)
   const vWaist = 0.43;
   const geom = computeTorsoCorners(landmarks, shadedCanvas, meta, opts, vWaist);
+  const bodiceOpts = getTorsoSurfaceOpts(meta, true);
   const sleeveType = inferSleeveType(meta);
   if (sleeveType !== "SLEEVELESS" && sleeveType !== "NONE") {
     const leftArmEl = geom.isImgLeftAnatomicalLeft ? landmarks.leftElbow : landmarks.rightElbow;
@@ -1374,23 +1519,29 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const pitFracL = Math.max(0.32, Math.min(0.65, (lMaxV - geom.collarRatio) / bSpan));
     const pitFracR = Math.max(0.32, Math.min(0.65, (rMaxV - geom.collarRatio) / bSpan));
 
-    const pitL = { x: geom.topL.x + (geom.botL.x - geom.topL.x) * pitFracL, y: geom.topL.y + (geom.botL.y - geom.topL.y) * pitFracL };
-    const pitR = { x: geom.topR.x + (geom.botR.x - geom.topR.x) * pitFracR, y: geom.topR.y + (geom.botR.y - geom.topR.y) * pitFracR };
+    const pitL = evalTorsoSurfacePoint(geom, 0, pitFracL, bodiceOpts);
+    const pitR = evalTorsoSurfacePoint(geom, 1, pitFracR, bodiceOpts);
 
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout.leftTube, geom.topL, pitL, geom.imgShoulders[0], leftChain, true, landmarks, geom.fitMult, opacity);
     drawCurvedSleeveMesh(ctx, shadedCanvas, layout.rightTube, geom.topR, pitR, geom.imgShoulders[1], rightChain, false, landmarks, geom.fitMult, opacity);
   }
 
-  // 2. Fit Bodice to Shoulders (11, 12) and Waist/Hips (23, 24)
+  // 2. Fit Sculpted Bodice to Shoulders (11, 12) and Cinched Waist
   const vTopDress = Math.max(0.06, geom.collarRatio);
   const vDressShL = layout.leftTube ? Math.max(vTopDress, layout.leftTube.rootMinV) : Math.max(vTopDress, 0.14);
   const vDressShR = layout.rightTube ? Math.max(vTopDress, layout.rightTube.rootMinV) : Math.max(vTopDress, 0.14);
-  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopDress, vWaist, opacity, vDressShL, vDressShR);
+  drawTorsoCoreMesh(ctx, shadedCanvas, geom, vTopDress, vWaist, opacity, vDressShL, vDressShR, bodiceOpts);
 
-  // 3. Flared Skirt extending downward toward Knees (25, 26) or Ankles (27, 28) on clean offscreen scratch (zero seam artifacts!)
+  // 3. Organically Flared Hip & Skirt Mesh starting seamlessly along bodice waist spline
   const vHem = meta.garmentLength === "MAXI" ? 0.96 : meta.garmentLength === "KNEE" ? 0.84 : 0.89;
-  const waistMid = { x: (geom.botL.x + geom.botR.x) * 0.5, y: (geom.botL.y + geom.botR.y) * 0.5 };
-  const waistW = Math.max(24, Math.hypot(geom.botR.x - geom.botL.x, geom.botR.y - geom.botL.y));
+  const uLeft = 0.5 - geom.spanRatio * 0.5;
+  const bWaist = sampleRowBounds(layout.fullRows, vWaist, sh, 0.28, 0.72);
+  const fWaistL = Math.max(0.03, Math.min(0.36, (bWaist.minU - uLeft) / geom.spanRatio));
+  const fWaistR = Math.min(0.97, Math.max(0.64, (bWaist.maxU - uLeft) / geom.spanRatio));
+  const waistLeftPt = evalTorsoSurfacePoint(geom, fWaistL, 1.0, bodiceOpts);
+  const waistRightPt = evalTorsoSurfacePoint(geom, fWaistR, 1.0, bodiceOpts);
+  const waistMidPt = evalTorsoSurfacePoint(geom, (fWaistL + fWaistR) * 0.5, 1.0, bodiceOpts);
+  const waistSpanW = Math.max(24, Math.hypot(waistRightPt.x - waistLeftPt.x, waistRightPt.y - waistLeftPt.y));
 
   let hemCenter;
   if (meta.garmentLength === "MAXI") {
@@ -1404,15 +1555,37 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     };
   }
   const kneeCtrl = {
-    x: waistMid.x * 0.45 + landmarks.kneeMid.x * 0.55 + (opts.offsetX || 0) * landmarks.shoulderWidthPx,
-    y: waistMid.y * 0.45 + landmarks.kneeMid.y * 0.55
+    x: waistMidPt.x * 0.45 + landmarks.kneeMid.x * 0.55 + (opts.offsetX || 0) * landmarks.shoulderWidthPx,
+    y: waistMidPt.y * 0.45 + landmarks.kneeMid.y * 0.55
   };
 
-  const rows = 12;
-  const cols = 8;
-  const flareMult = meta.garmentLength === "MAXI" ? 1.56 : meta.garmentLength === "KNEE" ? 1.28 : 1.58;
-  const bWaist = sampleRowBounds(layout.fullRows, vWaist, sh, 0.28, 0.72);
-  const waistFillRatio = Math.max(0.68, Math.min(1.05, (bWaist.maxU - bWaist.minU) / geom.spanRatio));
+  const rows = 14;
+  const cols = 14;
+  const rawFlare = meta.garmentLength === "MAXI" ? 1.62 : meta.garmentLength === "KNEE" ? 1.30 : 1.56;
+  const hipYawSin = geom.hipYawSin ?? geom.yawSin;
+
+  const evalSkirtPt = (f, s) => {
+    const fBodice = fWaistL + (fWaistR - fWaistL) * f;
+    const wPt = evalTorsoSurfacePoint(geom, fBodice, 1.0, bodiceOpts);
+    const dxW = wPt.x - waistMidPt.x;
+    const dyW = wPt.y - waistMidPt.y;
+
+    const smoothS = s * s * (3 - 2 * s);
+    // C1-smooth hip bloom cresting over hips (23, 24) before sweeping into skirt flare
+    const hipRound = Math.pow(Math.sin(Math.min(1, s / 0.54) * Math.PI), 1.8) * (meta.garmentLength === "KNEE" ? 0.08 : 0.13);
+    const widthMult = 1 + (rawFlare - 1) * (0.68 * smoothS + 0.32 * Math.pow(s, 1.35)) + hipRound;
+
+    const cS = evalQuadBezier(waistMidPt, kneeCtrl, hemCenter, s);
+    const t = (f - 0.5) * 2;
+    const zEllip = Math.sqrt(Math.max(0, 1 - t * t));
+    const hemDropCurve = ((1 - t * t) * 0.65 + zEllip * 0.35 - t * t * 0.28) * waistSpanW * 0.055 * (0.45 + 0.55 * depth) * smoothS;
+    const yawShiftX = hipYawSin * zEllip * waistSpanW * 0.058 * depth * smoothS;
+
+    return {
+      x: cS.x + dxW * widthMult + yawShiftX,
+      y: cS.y + dyW * widthMult * (1 - smoothS * 0.72) + hemDropCurve
+    };
+  };
 
   const fctx = getFadeScratch(ctx.canvas.width, ctx.canvas.height);
   for (let r = 0; r < rows; r++) {
@@ -1421,36 +1594,15 @@ function draw3DArticulatedDressMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const v0 = vWaist + (vHem - vWaist) * s0;
     const v1 = vWaist + (vHem - vWaist) * s1;
 
-    const c0 = evalQuadBezier(waistMid, kneeCtrl, hemCenter, s0);
-    const c1 = evalQuadBezier(waistMid, kneeCtrl, hemCenter, s1);
-
     const b0 = sampleRowBounds(layout.fullRows, v0, sh, 0.20, 0.80);
     const b1 = sampleRowBounds(layout.fullRows, v1, sh, 0.20, 0.80);
 
-    const w0 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s0, 0.85));
-    const w1 = waistW * waistFillRatio * (1 + (flareMult - 1) * Math.pow(s1, 0.85));
-
-    const fTilt0 = 1 - s0;
-    const fTilt1 = 1 - s1;
-    const waistDx = geom.botR.x - geom.botL.x;
-    const waistDy = geom.botR.y - geom.botL.y;
-    const tiltDir = unitVec(waistDx, waistDy, 1, 0);
-
     for (let c = 0; c < cols; c++) {
       const f0 = c / cols, f1 = (c + 1) / cols;
-      const d0 = f0 - 0.5, d1 = f1 - 0.5;
-      const zCurve0 = Math.cos(d0 * Math.PI) * waistW * 0.025 * depth * s0;
-      const zCurve1 = Math.cos(d1 * Math.PI) * waistW * 0.025 * depth * s0;
-
-      const tx0 = d0 * w0 * (1 - fTilt0 * (1 - tiltDir.x));
-      const tx1 = d1 * w0 * (1 - fTilt0 * (1 - tiltDir.x));
-      const bx0 = d0 * w1 * (1 - fTilt1 * (1 - tiltDir.x));
-      const bx1 = d1 * w1 * (1 - fTilt1 * (1 - tiltDir.x));
-
-      const p00 = { x: c0.x + tx0, y: c0.y + tiltDir.y * d0 * w0 * fTilt0 + zCurve0 };
-      const p10 = { x: c0.x + tx1, y: c0.y + tiltDir.y * d1 * w0 * fTilt0 + zCurve1 };
-      const p01 = { x: c1.x + bx0, y: c1.y + tiltDir.y * d0 * w1 * fTilt1 + zCurve0 };
-      const p11 = { x: c1.x + bx1, y: c1.y + tiltDir.y * d1 * w1 * fTilt1 + zCurve1 };
+      const p00 = evalSkirtPt(f0, s0);
+      const p10 = evalSkirtPt(f1, s0);
+      const p01 = evalSkirtPt(f0, s1);
+      const p11 = evalSkirtPt(f1, s1);
 
       const s00 = { x: (b0.minU + (b0.maxU - b0.minU) * f0) * sw, y: v0 * sh };
       const s10 = { x: (b0.minU + (b0.maxU - b0.minU) * f1) * sw, y: v0 * sh };
@@ -1692,26 +1844,39 @@ export class Garment3DMeshViewer {
     const fov = 360;
 
     const project = (u, v, front) => {
-      const x0 = (u - 0.5) * meshW;
-      const y0 = (v - 0.5) * meshH;
+      const t = (u - 0.5) * 2;
+      let waistScale = 1.0;
+      let hemDipY = 0;
       let zCurve = 0;
+
       if (type === "TROUSERS") {
-        // Contour two pant legs smoothly in 3D below hip crotch
         const legDepth = v > 0.36
-          ? Math.abs(Math.sin(((u - 0.5) * 2) * Math.PI)) * 0.85 + 0.15
+          ? Math.abs(Math.sin(t * Math.PI)) * 0.85 + 0.15
           : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.5) / 0.46, 2)));
+        const hipCurve = v <= 0.38 ? 1 + Math.sin((v / 0.38) * Math.PI * 0.85) * 0.05 : 1;
+        waistScale = hipCurve;
+        hemDipY = (1 - t * t * 1.25) * 4 * (1 - Math.min(1, v / 0.45)) * this.depthScale;
         zCurve = legDepth * 24 * this.depthScale;
       } else if (type === "DRESS") {
         const cyl = Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.5) / 0.48, 2)));
         const waistPinch = v > 0.42 ? 1.0 + 0.14 * Math.sin(u * Math.PI * 5) : 0.92;
         const vProf = 0.65 + 0.35 * Math.sin(v * Math.PI);
+        waistScale = 1 - 0.06 * Math.exp(-Math.pow((v - 0.42) / 0.16, 2));
+        hemDipY = (1 - t * t * 1.2) * 5 * Math.max(0, (v - 0.55) / 0.45) * this.depthScale;
         zCurve = cyl * waistPinch * 28 * vProf * this.depthScale;
       } else {
         const normChest = (u - 0.5) / 0.48;
         const cyl = Math.sqrt(Math.max(0, 1 - normChest * normChest));
-        const vProf = 0.65 + 0.35 * Math.sin(v * Math.PI);
+        const vProf = 0.72 + 0.28 * Math.sin(v * Math.PI);
+        const waistBell = Math.exp(-Math.pow((v - 0.58) / 0.20, 2));
+        const hipSwell = Math.sin(Math.max(0, (v - 0.64) / 0.36) * Math.PI * 0.58);
+        waistScale = 1 - 0.045 * waistBell + 0.035 * hipSwell;
+        hemDipY = (1 - t * t * 1.35) * 6.5 * Math.pow(Math.max(0, (v - 0.35) / 0.65), 1.4) * this.depthScale;
         zCurve = cyl * 28 * vProf * this.depthScale;
       }
+
+      const x0 = (u - 0.5) * meshW * waistScale;
+      const y0 = (v - 0.5) * meshH + hemDipY;
       const z0 = (front ? -1 : 1) * zCurve * (front ? 1 : 0.90);
 
       const cz = Math.cos(this.rotZ), sz = Math.sin(this.rotZ);
