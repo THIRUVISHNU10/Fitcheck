@@ -1471,7 +1471,7 @@ function draw3DArticulatedPantsMesh(ctx, landmarks, garmentImg, meta, opts, canv
     const segs = 12;
     const strips = 8;
     const baseHalfW = hipSpan * 0.34 * fitMult;
-    const perp = (d) => ({ x: -d.y, y: d.x });
+    const perp = (d) => ({ x: d.y, y: -d.x });
 
     const evalLegCenter = (s) => {
       if (s <= sB0) return { p: lerpPt(startCenter, kneePt, s / sKnee), d: unitVec(kneePt.x - startCenter.x, kneePt.y - startCenter.y, 0, 1) };
